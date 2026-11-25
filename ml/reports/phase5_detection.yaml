@@ -1,0 +1,326 @@
+# Phase 5 step 2 (notebook 04). SEED - validate: settings, noise targets and injected effects.
+version: 1
+noise_targets:
+  trim_idle_b1:
+    kind: abs
+    value: 2.317
+  trim_idle_b2:
+    kind: abs
+    value: 1.737
+  trim_cruise_b1:
+    kind: abs
+    value: 1.303
+  trim_cruise_b2:
+    kind: abs
+    value: 1.737
+  ltft_b1:
+    kind: abs
+    value: 1.158
+  idle_rpm_std:
+    kind: abs
+    value: 6.315
+  maf_idle_norm:
+    kind: rel
+    value: 0.0561
+  maf_vs_map:
+    kind: rel
+    value: 0.1022
+  warmup_s:
+    kind: abs
+    value: 233.5006
+  coolant_10min_c:
+    kind: abs
+    value: 13.5641
+  batt_rest_v:
+    kind: abs
+    value: 0.03
+  batt_crank_min_v:
+    kind: abs
+    value: 0.15
+  charging_v_idle:
+    kind: abs
+    value: 0.05
+  coolant_idle_peak_c:
+    kind: abs
+    value: 2.0
+settings:
+  burn_n: 10
+  burn_days: 14.0
+  prior_k: 5.0
+  window: 60
+  z_accept: 3.0
+  z_watch: 3.5
+  z_ss: 7.0
+  ewma_lambda: 0.2
+  ewma_watch: 2.0
+  ewma_ss: 4.5
+  cusum_k: 0.25
+  cusum_watch: 8.0
+  cusum_ss: 25.0
+  raise_n: 2
+  raise_of: 3
+  clear_m: 5
+tuning:
+  grid_size: 16
+  qualifying: 9
+  tune_detect: 0.9714
+  tune_lead_km_pending: 381.0597
+  tune_watch_fa: 1.9247
+  tune_ss_fa: 0.0
+target:
+  detection_rate: 1.0
+  median_lead_km_pending: 375.159
+  median_lead_km_confirmed: 395.1767
+  with_a_pending_code: 30
+  median_window_km: 466.975
+  median_share_of_window: 0.8451
+  false_ss_per_1000km: 0.0
+  false_watch_per_1000km: 2.5477
+  clean_km: 27867.8722
+trivial_baseline:
+  detection_rate: 1.0
+  median_lead_km_pending: 438.6762
+  false_watch_per_1000km: 8.648
+isolation_forest:
+  detection_rate: 1.0
+  median_lead_km_pending: 391.3691
+  false_watch_per_1000km: 2.763
+  false_ss_per_1000km: 0.0
+  faults_first_by_iso: 6
+  promote: false
+per_fault_watch:
+- fault: weak_battery
+  runs: 5
+  detected: 1.0
+  detected_any_alert: 1.0
+  lead_km_pending_med: null
+  lead_km_confirmed_med: null
+  lead_days_pending_med: null
+  days_after_start_med: 5.5367
+  false_before_start: 0
+  window_km_med: null
+  share_of_window_med: null
+- fault: failing_alternator
+  runs: 5
+  detected: 1.0
+  detected_any_alert: 1.0
+  lead_km_pending_med: 418.834
+  lead_km_confirmed_med: 427.744
+  lead_days_pending_med: 13.5502
+  days_after_start_med: 3.5185
+  false_before_start: 0
+  window_km_med: 480.62
+  share_of_window_med: 0.8899
+- fault: stuck_open_thermostat
+  runs: 5
+  detected: 1.0
+  detected_any_alert: 1.0
+  lead_km_pending_med: 64.7013
+  lead_km_confirmed_med: 80.9013
+  lead_days_pending_med: 1.1732
+  days_after_start_med: 1.1544
+  false_before_start: 0
+  window_km_med: 75.18
+  share_of_window_med: 0.8514
+- fault: low_coolant
+  runs: 5
+  detected: 1.0
+  detected_any_alert: 1.0
+  lead_km_pending_med: 503.723
+  lead_km_confirmed_med: 566.5672
+  lead_days_pending_med: 16.9232
+  days_after_start_med: 14.0704
+  false_before_start: 0
+  window_km_med: 831.05
+  share_of_window_med: 0.6073
+- fault: vacuum_leak
+  runs: 5
+  detected: 1.0
+  detected_any_alert: 1.0
+  lead_km_pending_med: 289.4447
+  lead_km_confirmed_med: 299.0447
+  lead_days_pending_med: 10.7672
+  days_after_start_med: 2.7987
+  false_before_start: 4
+  window_km_med: 333.27
+  share_of_window_med: 0.8352
+- fault: dirty_maf
+  runs: 5
+  detected: 1.0
+  detected_any_alert: 1.0
+  lead_km_pending_med: 731.6818
+  lead_km_confirmed_med: 744.5118
+  lead_days_pending_med: 24.4611
+  days_after_start_med: 2.9349
+  false_before_start: 3
+  window_km_med: 820.21
+  share_of_window_med: 0.911
+- fault: misfire
+  runs: 5
+  detected: 1.0
+  detected_any_alert: 1.0
+  lead_km_pending_med: 224.6562
+  lead_km_confirmed_med: 349.6797
+  lead_days_pending_med: 5.0845
+  days_after_start_med: 9.3434
+  false_before_start: 11
+  window_km_med: 453.33
+  share_of_window_med: 0.4332
+- fault: ageing_o2
+  runs: 5
+  detected: 0.8
+  detected_any_alert: 0.8
+  lead_km_pending_med: 234.3155
+  lead_km_confirmed_med: 240.5905
+  lead_days_pending_med: 7.0685
+  days_after_start_med: 9.9813
+  false_before_start: 8
+  window_km_med: 463.87
+  share_of_window_med: 0.5177
+- fault: catalyst_degradation
+  runs: 5
+  detected: 0.4
+  detected_any_alert: 1.0
+  lead_km_pending_med: 459.1366
+  lead_km_confirmed_med: 465.6366
+  lead_days_pending_med: 15.5281
+  days_after_start_med: 17.0468
+  false_before_start: 6
+  window_km_med: 896.82
+  share_of_window_med: 0.5108
+per_fault_service_soon:
+- fault: weak_battery
+  runs: 5
+  detected: 1.0
+  detected_any_alert: 1.0
+  lead_km_pending_med: null
+  lead_km_confirmed_med: null
+  lead_days_pending_med: null
+  days_after_start_med: 9.6825
+  false_before_start: 0
+  window_km_med: null
+  share_of_window_med: null
+- fault: failing_alternator
+  runs: 5
+  detected: 1.0
+  detected_any_alert: 1.0
+  lead_km_pending_med: 350.6245
+  lead_km_confirmed_med: 358.2045
+  lead_days_pending_med: 12.7099
+  days_after_start_med: 4.3588
+  false_before_start: 0
+  window_km_med: 480.62
+  share_of_window_med: 0.8298
+- fault: stuck_open_thermostat
+  runs: 5
+  detected: 0.8
+  detected_any_alert: 0.8
+  lead_km_pending_med: 24.9538
+  lead_km_confirmed_med: 41.6338
+  lead_days_pending_med: 0.3761
+  days_after_start_med: 1.5598
+  false_before_start: 0
+  window_km_med: 75.18
+  share_of_window_med: 0.4854
+- fault: low_coolant
+  runs: 5
+  detected: 1.0
+  detected_any_alert: 1.0
+  lead_km_pending_med: 201.0001
+  lead_km_confirmed_med: 282.5265
+  lead_days_pending_med: 6.5138
+  days_after_start_med: 23.8759
+  false_before_start: 0
+  window_km_med: 831.05
+  share_of_window_med: 0.245
+- fault: vacuum_leak
+  runs: 5
+  detected: 1.0
+  detected_any_alert: 1.0
+  lead_km_pending_med: 235.21
+  lead_km_confirmed_med: 249.32
+  lead_days_pending_med: 7.331
+  days_after_start_med: 5.9879
+  false_before_start: 0
+  window_km_med: 333.27
+  share_of_window_med: 0.706
+- fault: dirty_maf
+  runs: 5
+  detected: 1.0
+  detected_any_alert: 1.0
+  lead_km_pending_med: 532.4797
+  lead_km_confirmed_med: 545.3097
+  lead_days_pending_med: 16.6476
+  days_after_start_med: 10.469
+  false_before_start: 0
+  window_km_med: 820.21
+  share_of_window_med: 0.6667
+- fault: misfire
+  runs: 5
+  detected: 0.0
+  detected_any_alert: 0.0
+  lead_km_pending_med: null
+  lead_km_confirmed_med: null
+  lead_days_pending_med: null
+  days_after_start_med: null
+  false_before_start: 0
+  window_km_med: 453.33
+  share_of_window_med: null
+- fault: ageing_o2
+  runs: 5
+  detected: 0.0
+  detected_any_alert: 0.0
+  lead_km_pending_med: null
+  lead_km_confirmed_med: null
+  lead_days_pending_med: null
+  days_after_start_med: null
+  false_before_start: 0
+  window_km_med: 463.87
+  share_of_window_med: null
+- fault: catalyst_degradation
+  runs: 5
+  detected: 0.0
+  detected_any_alert: 0.0
+  lead_km_pending_med: null
+  lead_km_confirmed_med: null
+  lead_days_pending_med: null
+  days_after_start_med: null
+  false_before_start: 0
+  window_km_med: 896.82
+  share_of_window_med: null
+false_alarms_clean:
+  km: 27867.8722
+  watch: 71
+  service_soon: 0
+  watch_per_1000km: 2.5477
+  ss_per_1000km: 0.0
+ved_clean:
+  km: 42196.3356
+  watch: 502
+  service_soon: 23
+  watch_per_1000km: 11.8968
+  ss_per_1000km: 0.5451
+ved_injected:
+- fault: dirty_maf
+  cars: 18
+  detected: 1.0
+  lead_km_med: 387.6879
+  false_before_start: 36
+- fault: vacuum_leak
+  cars: 18
+  detected: 1.0
+  lead_km_med: 248.2056
+  false_before_start: 36
+gate:
+  passed: false
+  checks:
+  - target: detect ≥ 70 % of injected gradual faults (7 Mode-01 faults, held-out)
+    pass: true
+    result: 100%
+  - target: median lead ≥ 500 km before the pending code
+    pass: false
+    result: 375 km over 30 detected faults that set a code; a perfect detector would get 467 km (median
+      window); share of window used 85%
+  - target: ≤ 0.5 false Service soon per 1,000 km (clean, held-out)
+    pass: true
+    result: 0.00 over 27,868 km

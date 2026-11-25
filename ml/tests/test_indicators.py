@@ -63,6 +63,14 @@ def test_warmup_time_and_coolant_at_ten_minutes():
     assert v["coolant_10min_c"].value == pytest.approx(66.0, abs=0.5)
 
 
+def test_never_warming_up_on_a_long_drive_is_recorded_not_hidden():
+    cool = np.minimum(30.0 + np.arange(1800) * 0.02, 66.0)  # stuck-open thermostat: tops at 66
+    v = compute(TripInput(trip(1800, coolant=cool), displacement_l=1.8))
+    assert v["warmup_s"].value == pytest.approx(1795, abs=5)  # "at least" the whole drive
+    short = compute(TripInput(trip(900, coolant=cool[:900]), displacement_l=1.8))
+    assert "warmup_s" not in short  # a 15-minute trip says nothing either way
+
+
 def test_a_warm_start_has_no_warmup_value():
     v = compute(TripInput(trip(coolant=85.0), displacement_l=1.8))
     assert "warmup_s" not in v and "coolant_10min_c" not in v

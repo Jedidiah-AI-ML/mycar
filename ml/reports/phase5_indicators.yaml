@@ -9,6 +9,7 @@ gates:
   cold_start_c: 40.0
   warmup_target_c: 80.0
   coolant_at_s: 600
+  warmup_censor_s: 1200
   overheat_c: 105.0
   rest_parked_s: 3600
   cruise_kmh:
@@ -105,9 +106,9 @@ fault_response:
   shift_sd: -123.095
 - fault: stuck_open_thermostat
   indicator: warmup_s
-  early: null
-  late: null
-  shift_sd: null
+  early: 887.991
+  late: 2072.025
+  shift_sd: 26.624
 - fault: stuck_open_thermostat
   indicator: coolant_10min_c
   early: 71.002
@@ -168,9 +169,9 @@ coverage_ved:
   idle_rpm_std: 0.58
   high_rpm_share: 0.998
 warmup_iat_slope:
-  kit_s_per_degc: -10.74
-  kit_r: -0.31
-  kit_n: 57
+  kit_s_per_degc: -2.59
+  kit_r: -0.12
+  kit_n: 60
 priors:
   4-cyl 1.7-2.0 L:
     trim_idle_b1:

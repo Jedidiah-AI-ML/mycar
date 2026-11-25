@@ -142,6 +142,16 @@ The simulation set is cached in `DATASETS_DIR/interim/` and sized to run in unde
 
 **Gate (PRD):** the report meets the three targets, or Wisdom accepts the documented gaps.
 
+🔴 **2026-11-25: report written; gate 2 of 3, waiting for Wisdom's decision.** Report: `ml/reports/phase5_detection.md`.
+- **Detection:** 100 % of the 7 Mode-01 faults on held-out cars ✓.
+- **False "Service soon":** 0.00 per 1,000 km ✓.
+- **Median lead:** **375 km ✗**. The simulator's fault timings cap any detector at 467 km; we use 85 % of that window.
+
+Also for Wisdom:
+- On real VED cars, false "Service soon" is 0.545 per 1,000 km. A stricter Service-soon rule (`z_ss` 9, `ewma_ss` 6) brings it to 0.403 without changing the Watch results.
+- Isolation Forest: not promoted (Q2).
+- O2 and catalyst wait for Mode 06 (step 3).
+
 ### Step 3: Mode 06 (CAN)
 | File | Purpose |
 |---|---|

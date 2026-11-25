@@ -28,6 +28,7 @@ DEFAULTS: dict = {
     "cold_start_c": 40.0,
     "warmup_target_c": 80.0,
     "coolant_at_s": 600,  # coolant temperature 10 min after a cold start
+    "warmup_censor_s": 1200,  # not warm after 20 min of driving: warm-up "at least" this
     "overheat_c": 105.0,
     # H3: resting voltage needs the battery to have settled - SEED - validate
     "rest_parked_s": 3600,
@@ -222,6 +223,11 @@ def cooling(tr: TripInput, x: _Ctx) -> dict[str, Value]:
         reached = np.flatnonzero(v_c >= c["warmup_target_c"])
         if len(reached):
             out["warmup_s"] = Value(float(t_c[reached[0]] - t_c[0]), int(reached[0] + 1))
+        elif t_c[-1] - t_c[0] >= c["warmup_censor_s"]:
+            # Never warmed up on a long drive: record the time driven as "at least this
+            # long". A stuck-open thermostat is exactly the case where warm-up never ends,
+            # so giving no value here would hide the fault.
+            out["warmup_s"] = Value(float(t_c[-1] - t_c[0]), int(len(v_c)))
         at = t_c[0] + c["coolant_at_s"]
         if t_c[-1] >= at and (x.rpm[x.t <= at] > 300).mean() > 0.9:
             out["coolant_10min_c"] = Value(float(np.interp(at, t_c, v_c)), int((t_c <= at).sum()))
