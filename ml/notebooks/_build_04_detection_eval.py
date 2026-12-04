@@ -243,6 +243,11 @@ best = (ok if len(ok) else grid).sort_values(["detect", "lead_km_pending"], asce
 print(grid.sort_values(["detect", "lead_km_pending"], ascending=False).head(8).round(3).to_string(index=False))
 print(f"\n{len(ok)} of {len(grid)} settings meet the false-alarm limits on the tuning cars")
 CHOSEN = with_(Settings(), **{k: float(best[k]) for k in GRID})
+# Wisdom's decision (2026-12-04): a stricter Service-soon rule. On real VED cars the tuned
+# settings gave 0.545 false Service soon per 1,000 km (target 0.5); z_ss 9 and ewma_ss 6
+# give 0.403. Watch thresholds (and so the gate's detection and lead numbers) are unchanged.
+# Found by looking at the real report data, so it's recorded as a decision, not as tuning.
+CHOSEN = with_(CHOSEN, z_ss=9.0, ewma_ss=6.0)
 print("chosen:", {k: getattr(CHOSEN, k) for k in GRID})
 OUT["settings"] = {k: getattr(CHOSEN, k) for k in Settings.__dataclass_fields__}
 OUT["tuning"] = {"grid_size": len(grid), "qualifying": int(len(ok)),

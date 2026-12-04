@@ -8,7 +8,14 @@ run 2026-11-25. Code:
 
 The numbers are in `phase5_detection.yaml`; all settings are `SEED - validate`.
 
-## Gate: FAILED (2 of 3), with one gap to decide
+## Gate: 2 of 3, with the lead-time gap accepted by Wisdom (2026-12-04)
+
+**Wisdom's decisions (2026-12-04):**
+1. **Accepted the lead-time gap:** the 500 km target can't be met with the simulator's fault timings. Real lead time gets re-measured in the Phase 9 field test.
+2. **Adopted the stricter Service-soon rule** (`z_ss` 9, `ewma_ss` 6). The notebook was re-run with it, and every number in this report reflects it:
+   - **Watch-level results are unchanged.**
+   - **Real VED cars:** false Service soon falls to 0.403 per 1,000 km.
+   - **Held-out simulated cars:** Service soon arrives a little later. The stuck-open thermostat reaches it 60 % of the time instead of 80 %, and Service-soon leads are about 30–50 km shorter.
 
 | PRD 5 target | Result (held-out cars only) | |
 |---|---|---|
@@ -58,9 +65,9 @@ drift, it doesn't judge whether one persists.
 
 | Setting | Value |
 |---|---|
-| `z_watch` / `z_ss` | 3.5 / 7.0 |
+| `z_watch` / `z_ss` | 3.5 / **9.0** (Wisdom's decision; tuned value 7.0) |
 | CUSUM allowance / Watch limit / Service-soon limit | 0.25 / 8 / 25 |
-| EWMA λ / Watch / Service soon | 0.2 / 2.0 / 4.5 |
+| EWMA λ / Watch / Service soon | 0.2 / 2.0 / **6.0** (Wisdom's decision; default 4.5) |
 | Burn-in | 10 values or 14 days |
 | Baseline window | 60 |
 
@@ -99,8 +106,8 @@ Three things inflate these false alarms:
 - about 10 % of VED cars run consistently lean or rich (step 1), so some of these "false" alarms may be real;
 - notebook 03 found real trip-to-trip noise has heavier tails than a normal distribution.
 
-**Option for Wisdom, a stricter Service-soon rule:** `z_ss` 9 and `ewma_ss` 6 bring false
-Service soon on real VED cars to **0.403**. This doesn't change any Watch-level result above,
+**Adopted (Wisdom, 2026-12-04): a stricter Service-soon rule.** `z_ss` 9 and `ewma_ss` 6
+bring false Service soon on real VED cars to **0.403**. This doesn't change any Watch-level result above,
 since the gate uses Watch, and the simulator's false Service soon is already 0. It *was* found
 by looking at the real report data, so it's flagged as such, not quietly adopted.
 
