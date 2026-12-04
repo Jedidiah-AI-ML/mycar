@@ -1,0 +1,342 @@
+{
+  "info": {
+    "name": "AutoCare Phase 5 (health)",
+    "_postman_id": "55cd9246-8a8e-55ff-97b3-249522864c1a",
+    "description": "Run in order. Change `run` before each full run.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Liveness -> 200",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base}}/health",
+        "description": "Expect HTTP 200."
+      }
+    },
+    {
+      "name": "02 Readiness (DB + migrations) -> 200",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base}}/health/ready",
+        "description": "Expect HTTP 200. Check: checks.migrations = \"head\"."
+      }
+    },
+    {
+      "name": "03 Register owner -> 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/auth/register",
+        "description": "Expect HTTP 201.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email_owner}}\",\n  \"password\": \"restfox-pass-123\",\n  \"display_name\": \"email_owner\",\n  \"consents\": [\n    \"service_processing\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "04 Log in owner -> 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/auth/login",
+        "description": "Expect HTTP 200. Then save: token = response.access_token.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email_owner}}\",\n  \"password\": \"restfox-pass-123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "05 Add a car (1.8 L, 4 cylinders: its engine family's priors apply) -> 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles",
+        "description": "Expect HTTP 201. Then save: vid = response.id.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"make\": \"Toyota\",\n  \"model\": \"Corolla\",\n  \"year\": 2009,\n  \"engine\": \"1ZZ-FE 1.8L I4\",\n  \"displacement_l\": 1.8,\n  \"cylinders\": 4\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "06 Health of a new car: not enough data yet -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/health",
+        "description": "Expect HTTP 200. Check: overall = \"normal\", anomalies = [], driving = [], indicators.0.status = \"not_enough_data\". Every indicator is listed, each with its plain-English name."
+      }
+    },
+    {
+      "name": "07 One indicator's history: empty -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/health/charging_v_idle",
+        "description": "Expect HTTP 200. Check: points = [], unit = \"V\"."
+      }
+    },
+    {
+      "name": "08 History with a page size -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/health/trim_idle_b1?limit=10",
+        "description": "Expect HTTP 200. Check: name = \"Fuel trim at idle (bank 1)\"."
+      }
+    },
+    {
+      "name": "09 Page size too big -> 422",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/health/trim_idle_b1?limit=501",
+        "description": "Expect HTTP 422."
+      }
+    },
+    {
+      "name": "10 An indicator that doesn't exist -> 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/health/flux_capacitor",
+        "description": "Expect HTTP 404."
+      }
+    },
+    {
+      "name": "11 A badly formed indicator name -> 422",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/health/BAD!",
+        "description": "Expect HTTP 422."
+      }
+    },
+    {
+      "name": "12 Health without logging in -> 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base}}/vehicles/{{vid}}/health",
+        "description": "Expect HTTP 401."
+      }
+    },
+    {
+      "name": "13 Register a stranger -> 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/auth/register",
+        "description": "Expect HTTP 201.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email_stranger}}\",\n  \"password\": \"restfox-pass-123\",\n  \"display_name\": \"email_stranger\",\n  \"consents\": [\n    \"service_processing\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "14 Log in stranger -> 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/auth/login",
+        "description": "Expect HTTP 200. Then save: token_s = response.access_token.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email_stranger}}\",\n  \"password\": \"restfox-pass-123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "15 Stranger reads the health (hidden) -> 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_s}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/health",
+        "description": "Expect HTTP 404."
+      }
+    },
+    {
+      "name": "16 Stranger reads a history (hidden) -> 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_s}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/health/charging_v_idle",
+        "description": "Expect HTTP 404."
+      }
+    },
+    {
+      "name": "17 Delete the car -> 204",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}",
+        "description": "Expect HTTP 204."
+      }
+    },
+    {
+      "name": "18 Health of a deleted car -> 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/health",
+        "description": "Expect HTTP 404."
+      }
+    },
+    {
+      "name": "19 Delete the owner account -> 204",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/me",
+        "description": "Expect HTTP 204."
+      }
+    },
+    {
+      "name": "20 Delete the stranger account -> 204",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_s}}"
+          }
+        ],
+        "url": "{{base}}/me",
+        "description": "Expect HTTP 204."
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "run",
+      "value": "r1"
+    },
+    {
+      "key": "email_owner",
+      "value": "p5-owner-{{run}}@example.com"
+    },
+    {
+      "key": "email_stranger",
+      "value": "p5-stranger-{{run}}@example.com"
+    }
+  ]
+}

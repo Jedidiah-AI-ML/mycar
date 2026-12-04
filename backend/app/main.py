@@ -16,6 +16,7 @@ from app.api import (
     account,
     admin,
     auth,
+    car_health,
     codes,
     devices,
     health,
@@ -90,6 +91,7 @@ def create_app() -> FastAPI:
     app.include_router(maintenance.router)
     app.include_router(codes.router)
     app.include_router(codes.admin_router)
+    app.include_router(car_health.router)
     return app
 
 

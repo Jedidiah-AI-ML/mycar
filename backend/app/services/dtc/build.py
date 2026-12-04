@@ -7,6 +7,9 @@ What goes in, and nothing else:
 - this code's freeze frame (the engine's figures when the code was set)
 - the other codes active on the car: the only other codes the answer may mention
 - how the car has been used over the last 30 days, in coarse bands (`usage`)
+- the health indicators that aren't normal, as banded states only (Phase 5, decision Q5):
+  e.g. "Charging voltage at idle: Watch". No values: a value would change the cache key
+  after every trip, a state changes only when the car's health does.
 - the 2-3 most relevant curated notes
 
 `generic_context()` is the same without a car: the pre-generated top-50 explanations.
@@ -16,7 +19,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
 
-from app.models import DtcEvent, Trip, Vehicle
+from app.models import Baseline, DtcEvent, Trip, Vehicle
 from app.services.dtc import definitions as dd
 from app.services.dtc.context import (
     DefinitionFacts,
@@ -27,6 +30,8 @@ from app.services.dtc.context import (
     VehicleFacts,
 )
 from app.services.dtc.notes import relevant
+from app.services.health.indicators import INDICATORS
+from app.services.health.names import LEVEL_WORDS, name
 from app.services.service_rules import wear
 
 USAGE_WINDOW_DAYS = 30
@@ -112,6 +117,21 @@ async def _other_codes(session, vehicle_id, code: str) -> tuple[OtherCode, ...]:
     return tuple(out)
 
 
+async def _health(session, vehicle_id) -> tuple[dict, ...]:
+    rows = (
+        await session.execute(
+            select(Baseline.indicator, Baseline.level).where(
+                Baseline.vehicle_id == vehicle_id, Baseline.level != "normal"
+            )
+        )
+    ).all()
+    return tuple(
+        {"indicator": name(k), "system": INDICATORS.get(k, {}).get("system", ""),
+         "state": LEVEL_WORDS[lvl]}
+        for k, lvl in sorted(rows)
+    )  # fmt: skip
+
+
 async def build_context(session, vehicle: Vehicle, event: DtcEvent) -> DtcContext:
     d = dd.get(event.code)
     frame = None
@@ -127,5 +147,6 @@ async def build_context(session, vehicle: Vehicle, event: DtcEvent) -> DtcContex
         freeze_frame=frame,
         other_active_codes=await _other_codes(session, vehicle.id, event.code),
         usage=await _usage(session, vehicle.id),
+        indicators=await _health(session, vehicle.id),
         notes=_notes(event.code, d),
     )

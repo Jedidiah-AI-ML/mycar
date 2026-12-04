@@ -214,6 +214,16 @@ Also for Wisdom:
 - the DTC context hash stays stable across similar trips;
 - the Restfox list passes locally.
 
+✅ **Done 2026-12-04:** 16 new tests in `tests/test_car_health.py`; Restfox **20/20** locally (Phase 4's still 19/19).
+- **The API lives in `app/api/car_health.py`, not `health.py`:** that name already serves `/health`, and the plan's name would have clashed.
+- **`GET /vehicles/{id}/health`** (viewer+) returns:
+  - the overall level (the worst indicator), and every indicator with its plain-English name (`services/health/names.py`), level, latest value, typical value, spread, z, and confidence (`learning` / `low` in burn-in / `normal`), or `not_enough_data`;
+  - the driving-stress figures (shown, never alarmed on);
+  - open anomalies, and those cleared in the last 30 days.
+- **`GET /vehicles/{id}/health/{indicator}`:** the per-trip history. The detector is replayed for it, so each point shows the baseline, z and level it had at the time (`limit` ≤ 500; unknown → 404; badly formed → 422).
+- **The DTC context** gets the indicators that aren't normal, as banded states with plain names, e.g. "Charging voltage at idle: Service soon". There are no values, so a healthy car's context hash is unchanged across trips (tested).
+- **The prompt stays `dtc_explain.v2`.** A new version would make all 100 reviewed explanations stale. The model already sees the `indicators` field, and its rules let it use anything in its context. Phase 6's narrative prompt can mention health states explicitly.
+
 ### Step 6: End to end + live
 `scripts/phase5_gate.py`:
 - **Fault cars:** simulated cars with a slow fault (vacuum leak, failing alternator, stuck-open thermostat) are ingested over HTTP, and the pipeline scores every trip.

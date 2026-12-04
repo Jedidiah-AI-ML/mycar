@@ -73,7 +73,8 @@ class DtcContext(_Strict):
     freeze_frame: dict[str, float] | None = None
     other_active_codes: tuple[OtherCode, ...] = ()
     usage: UsageFacts | None = None  # None: no trips yet, or a generic explanation
-    indicators: tuple[dict, ...] = ()  # Phase 5 fills this slot
+    # Health indicators that aren't normal, as banded states (Phase 5): no values, no ids
+    indicators: tuple[dict, ...] = ()
     notes: tuple[Note, ...] = ()
 
     @property
