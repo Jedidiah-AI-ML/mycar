@@ -186,6 +186,22 @@ Also for Wisdom:
 - pytest for the indicators, gates, burn-in and hysteresis;
 - **the reproduce test:** the backend, run on the notebook's fixture trips (a small saved slice of the evaluation set), gives the notebook's per-trip values and anomaly decisions (values to 1e-6, decisions exactly).
 
+✅ **Done 2026-12-04:** 11 new tests in `tests/test_health_scoring.py`.
+- **Promoted unchanged in logic:** `services/health/indicators.py` and `detect.py`, plus the Mode 06 service from step 3.
+- **Config:** `config/health/indicators.yaml` and `detector.yaml` are **generated** by `ml.health.promote` from the notebook reports, and a test checks they still match.
+  - **Typical value per engine family:** from notebook 03.
+  - **Trip-to-trip spread:** never below the real noise level from notebook 04. The simulator's own spread is far too tight and would alarm every new car during burn-in.
+- **Migration 0007** (not 0006, which Mode 06 took): `trip_indicators`, `baselines`, `anomalies`.
+- **Pipeline:** assemble → summarise → **`health.score`** → dtc.interpret.
+- **Scoring replays each car's history** (ADR-014). So the answer always equals the notebook's, even after late data, and re-runs neither duplicate nor lose anomaly episodes. Indicators are computed from raw readings (ADR-015).
+- **The reproduce gate passes:**
+  - two real simulated trips give the notebook's indicator values to 1e-6 (and to 1e-4 through the database, whose readings are 4-byte floats);
+  - 48 series from three held-out evaluation cars give the notebook's decisions exactly.
+- **Two other changes:**
+  - numpy is now a backend dependency (~30 MB of image, no bill);
+  - my local dev database had pre-fix `vehicles.created_by` drift from Phase 1. I fixed that database only; the migrations were already right.
+- **Behaviour to know for Phase 6:** after a large fault, an anomaly clears about 17 trips after the repair (the EWMA decays, then 5 normal trips).
+
 ### Step 5: API, and indicators in the DTC context
 | File | Purpose |
 |---|---|

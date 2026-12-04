@@ -14,6 +14,7 @@ from app.models.enums import (
     VehicleRole,
     VinSource,
 )
+from app.models.health import Anomaly, Baseline, TripIndicator
 from app.models.job import Job
 from app.models.maintenance import OdometerReading, ServiceItem, ServiceRecord, ServiceRule
 from app.models.telemetry import (
@@ -29,6 +30,9 @@ from app.models.user import RefreshToken, User
 from app.models.vehicle import Vehicle
 
 __all__ = [
+    "Anomaly",
+    "Baseline",
+    "TripIndicator",
     "AuditEvent",
     "Consent",
     "ConsentPurpose",
