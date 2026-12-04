@@ -10,15 +10,20 @@ from collections import defaultdict
 import numpy as np
 
 CRANK = "crank_v"
+MODE06 = "__mode06__"  # the trip's Mode 06 results: [(mid, tid, uasid, value, min, max)]
 
 
 def trips_from_run(run_) -> dict[int, dict[str, tuple[np.ndarray, np.ndarray]]]:
     pts: dict[int, dict[str, list]] = defaultdict(lambda: defaultdict(list))
+    m06: dict[int, list] = defaultdict(list)
     for b in run_.produced:
         trip, t0 = b["trip"], b["t0"]
         for name, rows in b["s"].items():
             pts[trip][name] += [(t0 + dt, v) for dt, v in rows]
         for ev in b.get("ev", []):
+            if ev.get("type") == "mode06":
+                m06[trip] += [(r["mid"], r["tid"], r["uasid"], r["value"], r["min"], r["max"])
+                              for r in ev["results"]]  # fmt: skip
             if ev.get("type") == "crank":
                 rate = float(ev.get("rate_hz", 50.0))
                 start = t0 + ev["t"]
@@ -32,4 +37,6 @@ def trips_from_run(run_) -> dict[int, dict[str, tuple[np.ndarray, np.ndarray]]]:
             rows.sort()
             t = (np.array([r[0] for r in rows], float) - t_first) / 1000.0
             out[trip][name] = (t, np.array([r[1] for r in rows], float))
+        if m06.get(trip):
+            out[trip][MODE06] = m06[trip]
     return out

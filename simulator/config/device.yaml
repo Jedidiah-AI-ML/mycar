@@ -46,7 +46,7 @@ harsh:
 mode06:
   o2_sensor: {mid: 0x01, tid: 0x87, uasid: 0x10, scale: 100000}   # o2 activity metric
   catalyst:  {mid: 0x21, tid: 0x80, uasid: 0x01, scale: 1000}     # downstream O2 spread
-  misfire:   {mid_base: 0xA1, tid: 0x0B, uasid: 0x24, scale: 1}    # per-cylinder counts
+  misfire:   {mid_base: 0xA0, tid: 0x0B, uasid: 0x24, scale: 1}    # per-cylinder counts: MID 0xA0 + cylinder (0xA1 = cylinder 1)
 
 network:            # P7: Nigerian cellular coverage is unknown until the field test
   outage_per_hour: 1.0               # short drop-outs (tunnels, congested cells)

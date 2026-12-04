@@ -202,6 +202,12 @@ class Mode06Result(Base):
     value: Mapped[int] = mapped_column(Integer)
     min: Mapped[int] = mapped_column(Integer)
     max: Mapped[int] = mapped_column(Integer)
+    # Scaled on write (Phase 5 step 3, CAN vehicles with a known UASID); NULL otherwise.
+    value_scaled: Mapped[float | None] = mapped_column(Double)
+    min_scaled: Mapped[float | None] = mapped_column(Double)
+    max_scaled: Mapped[float | None] = mapped_column(Double)
+    unit: Mapped[str | None] = mapped_column(String(16))
+    margin: Mapped[float | None] = mapped_column(Double)  # 1 healthy, 0 at the limit, <0 failing
 
     __table_args__ = (
         CheckConstraint(

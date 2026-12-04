@@ -61,7 +61,14 @@ INDICATORS: dict[str, dict] = {
     "idle_rpm_std": {"system": "ignition", "unit": "rpm", "needs": []},
     "km_since_clear": {"system": "codes", "unit": "km", "needs": ["dist_since_clear"]},
     "high_rpm_share": {"system": "stress", "unit": "share", "needs": []},
+    # Mode 06 (step 3): the margin to the ECU's own limit; 1 healthy, 0 at the limit
+    "m06_o2_b1s1": {"system": "o2", "unit": "margin", "needs": []},
+    "m06_o2_b2s1": {"system": "o2", "unit": "margin", "needs": []},
+    "m06_cat_b1": {"system": "catalyst", "unit": "margin", "needs": []},
+    "m06_cat_b2": {"system": "catalyst", "unit": "margin", "needs": []},
+    "m06_misfire": {"system": "ignition", "unit": "margin", "needs": []},
 }
+MODE06_KEY = "__mode06__"
 
 
 @dataclass
@@ -72,6 +79,7 @@ class TripInput:
     displacement_l: float | None = None
     parked_before_s: float | None = None  # since the previous trip ended; None = unknown
     has_coolant: bool | None = None  # None: decide from the signals
+    mode06: list | None = None  # [(mid, tid, uasid, value, min, max)]; None: from signals
     cfg: dict = field(default_factory=lambda: dict(DEFAULTS))
 
 
@@ -312,9 +320,20 @@ def stress(tr: TripInput, x: _Ctx) -> dict[str, Value]:
     return {"high_rpm_share": Value(share, int(run.sum()))}
 
 
+def mode06_margins(tr: TripInput) -> dict[str, Value]:
+    """The ECU's own self-tests (CAN): the smallest margin per indicator, e.g. the worst
+    cylinder for misfire. Gate: the ECU reported the test this trip."""
+    from ml.health import mode06  # the same scaling table as the backend
+
+    results = tr.mode06 if tr.mode06 is not None else tr.signals.get(MODE06_KEY)
+    if not results:
+        return {}
+    return {k: Value(v, 1) for k, v in mode06.indicator_values(results).items()}
+
+
 def compute(tr: TripInput) -> dict[str, Value]:
     """Every indicator whose gate passes on this trip."""
-    out = battery(tr) | codes(tr)
+    out = battery(tr) | codes(tr) | mode06_margins(tr)
     x = _context(tr)
     if x is None:
         return out

@@ -164,6 +164,16 @@ Also for Wisdom:
 - an unknown UASID kept raw and flagged;
 - the simulator's Mode 06 output parses end to end.
 
+✅ **Done 2026-12-04:** 17 new backend tests (Mode 06, plus scaling on write in ingest), and a Mode 06 test in `ml/tests`.
+- **Config and service:** `config/health/mode06.yaml` (**SEED H8**: monitor and test names, UASID scaling) and `services/health/mode06.py`. They give a scaled value and the **margin to the limit** (1 healthy, 0 at the limit, < 0 failing). A limit at the type's extreme counts as no limit on that side. Unknown UASIDs are kept raw and flagged.
+- **Migration 0006** adds scaled columns to `mode06_results`. The gateway fills them on CAN cars only; others stay raw (PRD 5). **The health tables in step 4 become migration 0007.**
+- **Simulator fix:** misfire monitors were numbered one too high (cylinder 1 as 0xA2). Fixed; its 71 tests pass.
+- **Evaluation re-run with Mode 06** (all 9 faults):
+  - 100 % detected; median lead 444 km (85 % of the 500 km window);
+  - 0 false Service soon; false Watch 1.2 per 1,000 km (was 2.5);
+  - the O2 sensor and catalyst are now caught 100 %, and misfire reaches Service soon.
+  - Report: `ml/reports/phase5_detection.md`.
+
 ### Step 4: Promote to the backend (the reproduce gate)
 | File | Purpose |
 |---|---|

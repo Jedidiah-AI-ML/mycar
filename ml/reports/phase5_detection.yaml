@@ -43,18 +43,30 @@ noise_targets:
   coolant_idle_peak_c:
     kind: abs
     value: 2.0
+  m06_o2_b1s1:
+    kind: abs
+    value: 0.05
+  m06_o2_b2s1:
+    kind: abs
+    value: 0.05
+  m06_cat_b1:
+    kind: abs
+    value: 0.05
+  m06_cat_b2:
+    kind: abs
+    value: 0.05
 settings:
   burn_n: 10
   burn_days: 14.0
   prior_k: 5.0
   window: 60
   z_accept: 3.0
-  z_watch: 3.5
+  z_watch: 3.0
   z_ss: 9.0
   ewma_lambda: 0.2
   ewma_watch: 2.0
   ewma_ss: 6.0
-  cusum_k: 0.25
+  cusum_k: 0.5
   cusum_watch: 8.0
   cusum_ss: 25.0
   raise_n: 2
@@ -62,29 +74,29 @@ settings:
   clear_m: 5
 tuning:
   grid_size: 16
-  qualifying: 9
-  tune_detect: 0.9714
-  tune_lead_km_pending: 381.0597
-  tune_watch_fa: 1.9247
+  qualifying: 4
+  tune_detect: 1.0
+  tune_lead_km_pending: 365.9367
+  tune_watch_fa: 0.4442
   tune_ss_fa: 0.0
 target:
   detection_rate: 1.0
-  median_lead_km_pending: 375.159
-  median_lead_km_confirmed: 395.1767
-  with_a_pending_code: 30
-  median_window_km: 466.975
-  median_share_of_window: 0.8451
+  median_lead_km_pending: 443.7699
+  median_lead_km_confirmed: 455.7949
+  with_a_pending_code: 40
+  median_window_km: 499.6
+  median_share_of_window: 0.8487
   false_ss_per_1000km: 0.0
-  false_watch_per_1000km: 2.5477
+  false_watch_per_1000km: 1.1842
   clean_km: 27867.8722
 trivial_baseline:
   detection_rate: 1.0
-  median_lead_km_pending: 438.6762
-  false_watch_per_1000km: 8.648
+  median_lead_km_pending: 445.637
+  false_watch_per_1000km: 9.258
 isolation_forest:
   detection_rate: 1.0
-  median_lead_km_pending: 391.3691
-  false_watch_per_1000km: 2.763
+  median_lead_km_pending: 443.7699
+  false_watch_per_1000km: 1.4353
   false_ss_per_1000km: 0.0
   faults_first_by_iso: 6
   promote: false
@@ -96,7 +108,7 @@ per_fault_watch:
   lead_km_pending_med: null
   lead_km_confirmed_med: null
   lead_days_pending_med: null
-  days_after_start_med: 5.5367
+  days_after_start_med: 5.5178
   false_before_start: 0
   window_km_med: null
   share_of_window_med: null
@@ -118,18 +130,18 @@ per_fault_watch:
   lead_km_pending_med: 64.7013
   lead_km_confirmed_med: 80.9013
   lead_days_pending_med: 1.1732
-  days_after_start_med: 1.1544
+  days_after_start_med: 0.7439
   false_before_start: 0
   window_km_med: 75.18
-  share_of_window_med: 0.8514
+  share_of_window_med: 0.8606
 - fault: low_coolant
   runs: 5
   detected: 1.0
   detected_any_alert: 1.0
-  lead_km_pending_med: 503.723
-  lead_km_confirmed_med: 566.5672
-  lead_days_pending_med: 16.9232
-  days_after_start_med: 14.0704
+  lead_km_pending_med: 491.1569
+  lead_km_confirmed_med: 553.2998
+  lead_days_pending_med: 16.6004
+  days_after_start_med: 14.4823
   false_before_start: 0
   window_km_med: 831.05
   share_of_window_med: 0.6073
@@ -140,54 +152,54 @@ per_fault_watch:
   lead_km_pending_med: 289.4447
   lead_km_confirmed_med: 299.0447
   lead_days_pending_med: 10.7672
-  days_after_start_med: 2.7987
-  false_before_start: 4
+  days_after_start_med: 2.5895
+  false_before_start: 1
   window_km_med: 333.27
   share_of_window_med: 0.8352
 - fault: dirty_maf
   runs: 5
   detected: 1.0
   detected_any_alert: 1.0
-  lead_km_pending_med: 731.6818
-  lead_km_confirmed_med: 744.5118
-  lead_days_pending_med: 24.4611
-  days_after_start_med: 2.9349
-  false_before_start: 3
+  lead_km_pending_med: 720.6343
+  lead_km_confirmed_med: 733.4643
+  lead_days_pending_med: 24.6036
+  days_after_start_med: 3.7284
+  false_before_start: 1
   window_km_med: 820.21
-  share_of_window_med: 0.911
+  share_of_window_med: 0.8972
 - fault: misfire
   runs: 5
   detected: 1.0
   detected_any_alert: 1.0
-  lead_km_pending_med: 224.6562
-  lead_km_confirmed_med: 349.6797
-  lead_days_pending_med: 5.0845
-  days_after_start_med: 9.3434
-  false_before_start: 11
+  lead_km_pending_med: 429.2174
+  lead_km_confirmed_med: 445.3274
+  lead_days_pending_med: 11.7796
+  days_after_start_med: 4.0695
+  false_before_start: 4
   window_km_med: 453.33
-  share_of_window_med: 0.4332
+  share_of_window_med: 0.9092
 - fault: ageing_o2
   runs: 5
-  detected: 0.8
-  detected_any_alert: 0.8
-  lead_km_pending_med: 234.3155
-  lead_km_confirmed_med: 240.5905
-  lead_days_pending_med: 7.0685
-  days_after_start_med: 9.9813
-  false_before_start: 8
+  detected: 1.0
+  detected_any_alert: 1.0
+  lead_km_pending_med: 313.059
+  lead_km_confirmed_med: 316.919
+  lead_days_pending_med: 7.84
+  days_after_start_med: 5.994
+  false_before_start: 3
   window_km_med: 463.87
-  share_of_window_med: 0.5177
+  share_of_window_med: 0.7
 - fault: catalyst_degradation
   runs: 5
-  detected: 0.4
+  detected: 1.0
   detected_any_alert: 1.0
-  lead_km_pending_med: 459.1366
-  lead_km_confirmed_med: 465.6366
-  lead_days_pending_med: 15.5281
-  days_after_start_med: 17.0468
-  false_before_start: 6
+  lead_km_pending_med: 638.9149
+  lead_km_confirmed_med: 708.3149
+  lead_days_pending_med: 22.601
+  days_after_start_med: 11.1344
+  false_before_start: 3
   window_km_med: 896.82
-  share_of_window_med: 0.5108
+  share_of_window_med: 0.7057
 per_fault_service_soon:
 - fault: weak_battery
   runs: 5
@@ -257,69 +269,69 @@ per_fault_service_soon:
   share_of_window_med: 0.5855
 - fault: misfire
   runs: 5
-  detected: 0.0
-  detected_any_alert: 0.0
-  lead_km_pending_med: null
-  lead_km_confirmed_med: null
-  lead_days_pending_med: null
-  days_after_start_med: null
+  detected: 1.0
+  detected_any_alert: 1.0
+  lead_km_pending_med: 245.4936
+  lead_km_confirmed_med: 268.6492
+  lead_days_pending_med: 6.7864
+  days_after_start_med: 7.9897
   false_before_start: 0
   window_km_med: 453.33
-  share_of_window_med: null
+  share_of_window_med: 0.4734
 - fault: ageing_o2
   runs: 5
-  detected: 0.0
-  detected_any_alert: 0.0
-  lead_km_pending_med: null
-  lead_km_confirmed_med: null
-  lead_days_pending_med: null
-  days_after_start_med: null
+  detected: 1.0
+  detected_any_alert: 1.0
+  lead_km_pending_med: 58.5037
+  lead_km_confirmed_med: 102.8548
+  lead_days_pending_med: 2.6695
+  days_after_start_med: 13.7933
   false_before_start: 0
   window_km_med: 463.87
-  share_of_window_med: null
+  share_of_window_med: 0.1261
 - fault: catalyst_degradation
   runs: 5
-  detected: 0.0
-  detected_any_alert: 0.0
-  lead_km_pending_med: null
-  lead_km_confirmed_med: null
-  lead_days_pending_med: null
-  days_after_start_med: null
+  detected: 1.0
+  detected_any_alert: 1.0
+  lead_km_pending_med: 285.9393
+  lead_km_confirmed_med: 313.5795
+  lead_days_pending_med: 9.9247
+  days_after_start_med: 18.7601
   false_before_start: 0
   window_km_med: 896.82
-  share_of_window_med: null
+  share_of_window_med: 0.3158
 false_alarms_clean:
   km: 27867.8722
-  watch: 71
+  watch: 33
   service_soon: 0
-  watch_per_1000km: 2.5477
+  watch_per_1000km: 1.1842
   ss_per_1000km: 0.0
 ved_clean:
   km: 42196.3356
-  watch: 502
-  service_soon: 17
-  watch_per_1000km: 11.8968
-  ss_per_1000km: 0.4029
+  watch: 461
+  service_soon: 16
+  watch_per_1000km: 10.9251
+  ss_per_1000km: 0.3792
 ved_injected:
 - fault: dirty_maf
   cars: 18
   detected: 1.0
-  lead_km_med: 387.6879
-  false_before_start: 36
+  lead_km_med: 370.3314
+  false_before_start: 34
 - fault: vacuum_leak
   cars: 18
   detected: 1.0
-  lead_km_med: 248.2056
-  false_before_start: 36
+  lead_km_med: 249.5036
+  false_before_start: 34
 gate:
   passed: false
   checks:
-  - target: detect ≥ 70 % of injected gradual faults (7 Mode-01 faults, held-out)
+  - target: detect ≥ 70 % of injected gradual faults (all 9 faults, held-out)
     pass: true
     result: 100%
   - target: median lead ≥ 500 km before the pending code
     pass: false
-    result: 375 km over 30 detected faults that set a code; a perfect detector would get 467 km (median
+    result: 444 km over 40 detected faults that set a code; a perfect detector would get 500 km (median
       window); share of window used 85%
   - target: ≤ 0.5 false Service soon per 1,000 km (clean, held-out)
     pass: true

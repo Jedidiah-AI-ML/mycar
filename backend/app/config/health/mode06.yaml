@@ -1,0 +1,42 @@
+# Mode 06 (on-board monitor test results), CAN vehicles (PRD 5; Phase 5 step 3).
+#
+# SEED - validate (H8): what each monitor / test ID means, and each unit-and-scaling ID
+# (UASID), are from general knowledge of SAE J1979 (the standard itself is copyrighted and
+# isn't reproduced here). Only IDs we're fairly sure of are listed. Anything unlisted:
+# - an unknown UASID: the result is kept raw and flagged, never guessed;
+# - an unknown monitor or test ID: still scored (the margin is scale-free), named "unknown".
+# Test IDs 0x80 and above are manufacturer-defined: their meaning differs by make.
+#
+# Wisdom: please check these against your J1979 reference.
+
+version: 1
+
+# value = raw x scale + offset. Signed UASIDs (0x80 and above) carry a 16-bit two's-complement value.
+uasids:
+  0x01: {unit: "",    scale: 1}          # raw value, 1 per bit
+  0x02: {unit: "",    scale: 0.1}
+  0x03: {unit: "",    scale: 0.01}
+  0x04: {unit: "",    scale: 0.001}
+  0x0A: {unit: V,     scale: 0.000122}   # 0.122 mV per bit
+  0x0B: {unit: V,     scale: 0.001}
+  0x0C: {unit: V,     scale: 0.01}
+  0x10: {unit: s,     scale: 0.001}      # 1 ms per bit
+  0x11: {unit: s,     scale: 0.1}
+  0x12: {unit: s,     scale: 1}
+  0x16: {unit: degC,  scale: 0.1, offset: -40}
+  0x24: {unit: count, scale: 1}          # counts (misfire)
+
+# Monitor IDs we name. The indicator each one feeds is in `indicator`.
+monitors:
+  0x01: {name: "O2 sensor, bank 1 sensor 1", indicator: m06_o2_b1s1}
+  0x02: {name: "O2 sensor, bank 1 sensor 2"}
+  0x05: {name: "O2 sensor, bank 2 sensor 1", indicator: m06_o2_b2s1}
+  0x21: {name: "Catalyst, bank 1", indicator: m06_cat_b1}
+  0x22: {name: "Catalyst, bank 2", indicator: m06_cat_b2}
+  0xA0: {name: "Misfire, general"}
+  # 0xA1-0xAC: misfire, cylinder 1-12 (generated below); all feed m06_misfire (the worst cylinder)
+misfire_cylinders: {first_mid: 0xA1, last_mid: 0xAC, indicator: m06_misfire}
+
+tests:
+  0x0B: "Misfire count, EWMA of the last 10 driving cycles"
+  0x0C: "Misfire count, last or current driving cycle"

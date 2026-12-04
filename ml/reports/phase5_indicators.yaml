@@ -88,6 +88,18 @@ coverage_sim:
     trips: 731
     coverage: 1.0
     days_with_value: 1.0
+  m06_o2_b1s1:
+    trips: 731
+    coverage: 0.679
+    days_with_value: 0.867
+  m06_cat_b1:
+    trips: 731
+    coverage: 0.616
+    days_with_value: 0.833
+  m06_misfire:
+    trips: 731
+    coverage: 1.0
+    days_with_value: 1.0
 fault_response:
 - fault: weak_battery
   indicator: batt_rest_v
@@ -264,6 +276,24 @@ priors:
       within_car: 323.9481
       cars: 2
       source: simulator
+    m06_o2_b1s1:
+      median: 0.6495
+      between_car: 0.0037
+      within_car: 0.0408
+      cars: 2
+      source: simulator
+    m06_cat_b1:
+      median: 0.805
+      between_car: 0.0074
+      within_car: 0.0
+      cars: 2
+      source: simulator
+    m06_misfire:
+      median: 1.0
+      between_car: 0.0
+      within_car: 0.0
+      cars: 2
+      source: simulator
   4-cyl 2.1-2.5 L:
     trim_idle_b1:
       median: 1.5625
@@ -353,6 +383,24 @@ priors:
       median: 388.5
       between_car: 90.4386
       within_car: 296.8906
+      cars: 4
+      source: simulator
+    m06_o2_b1s1:
+      median: 0.635
+      between_car: 0.0059
+      within_car: 0.04
+      cars: 4
+      source: simulator
+    m06_cat_b1:
+      median: 0.8075
+      between_car: 0.0037
+      within_car: 0.0037
+      cars: 4
+      source: simulator
+    m06_misfire:
+      median: 1.0
+      between_car: 0.0
+      within_car: 0.0
       cars: 4
       source: simulator
   4-cyl <=1.6 L:
@@ -544,6 +592,24 @@ priors:
       within_car: 271.6864
       cars: 4
       source: simulator
+    m06_o2_b1s1:
+      median: 0.6475
+      between_car: 0.0044
+      within_car: 0.0474
+      cars: 4
+      source: simulator
+    m06_cat_b1:
+      median: 0.81
+      between_car: 0.0
+      within_car: 0.0
+      cars: 4
+      source: simulator
+    m06_misfire:
+      median: 1.0
+      between_car: 0.0
+      within_car: 0.0
+      cars: 4
+      source: simulator
   6-cyl >3.6 L:
     trim_idle_b1:
       median: 3.5156
@@ -690,6 +756,15 @@ gate:
   - check: coverage high_rpm_share
     pass: true
     detail: 100% of 731 trips
+  - check: coverage m06_o2_b1s1
+    pass: true
+    detail: 68% of 731 trips
+  - check: coverage m06_cat_b1
+    pass: true
+    detail: 62% of 731 trips
+  - check: coverage m06_misfire
+    pass: true
+    detail: 100% of 731 trips
   - check: sim vs VED trim_idle_b1
     pass: true
     detail: "sim 0.000 vs VED 0.781 (\u0394 -0.78)"
@@ -808,6 +883,24 @@ spread_sim:
   high_rpm_share:
     cars: 10
     median: 0.0
+    within_car: 0.0
+    between_car: 0.0
+    ratio: null
+  m06_o2_b1s1:
+    cars: 10
+    median: 0.645
+    within_car: 0.042
+    between_car: 0.008
+    ratio: 0.193
+  m06_cat_b1:
+    cars: 10
+    median: 0.81
+    within_car: 0.0
+    between_car: 0.0
+    ratio: null
+  m06_misfire:
+    cars: 10
+    median: 1.0
     within_car: 0.0
     between_car: 0.0
     ratio: null

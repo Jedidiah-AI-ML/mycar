@@ -1,0 +1,111 @@
+{
+ "protocol": "ISO 15765-4 CAN 11/500",
+ "healthy": {
+  "t": 22000,
+  "type": "mode06",
+  "results": [
+   {
+    "mid": 1,
+    "tid": 135,
+    "uasid": 16,
+    "value": 821,
+    "min": 500,
+    "max": 65535
+   },
+   {
+    "mid": 33,
+    "tid": 128,
+    "uasid": 1,
+    "value": 20,
+    "min": 0,
+    "max": 100
+   },
+   {
+    "mid": 161,
+    "tid": 11,
+    "uasid": 36,
+    "value": 0,
+    "min": 0,
+    "max": 204
+   },
+   {
+    "mid": 162,
+    "tid": 11,
+    "uasid": 36,
+    "value": 0,
+    "min": 0,
+    "max": 204
+   },
+   {
+    "mid": 163,
+    "tid": 11,
+    "uasid": 36,
+    "value": 0,
+    "min": 0,
+    "max": 204
+   },
+   {
+    "mid": 164,
+    "tid": 11,
+    "uasid": 36,
+    "value": 0,
+    "min": 0,
+    "max": 204
+   }
+  ]
+ },
+ "misfiring": {
+  "t": 14000,
+  "type": "mode06",
+  "results": [
+   {
+    "mid": 1,
+    "tid": 135,
+    "uasid": 16,
+    "value": 1957,
+    "min": 500,
+    "max": 65535
+   },
+   {
+    "mid": 33,
+    "tid": 128,
+    "uasid": 1,
+    "value": 19,
+    "min": 0,
+    "max": 100
+   },
+   {
+    "mid": 161,
+    "tid": 11,
+    "uasid": 36,
+    "value": 0,
+    "min": 0,
+    "max": 470
+   },
+   {
+    "mid": 162,
+    "tid": 11,
+    "uasid": 36,
+    "value": 541,
+    "min": 0,
+    "max": 470
+   },
+   {
+    "mid": 163,
+    "tid": 11,
+    "uasid": 36,
+    "value": 0,
+    "min": 0,
+    "max": 470
+   },
+   {
+    "mid": 164,
+    "tid": 11,
+    "uasid": 36,
+    "value": 0,
+    "min": 0,
+    "max": 470
+   }
+  ]
+ }
+}

@@ -76,6 +76,12 @@ SPECS: dict[str, Spec] = {
     "idle_rpm_std": Spec("up", 1.0),
     "km_since_clear": Spec("down", 1.0, detect=False),  # a rule in Phase 6, not a z-score
     "high_rpm_share": Spec("up", 0.01, detect=False),  # driving stress: wear, not a fault
+    # Mode 06 margins (step 3): bad = shrinking. The floor stands for unknown real noise.
+    "m06_o2_b1s1": Spec("down", 0.05),
+    "m06_o2_b2s1": Spec("down", 0.05),
+    "m06_cat_b1": Spec("down", 0.05),
+    "m06_cat_b2": Spec("down", 0.05),
+    "m06_misfire": Spec("down", 0.02),
 }
 
 

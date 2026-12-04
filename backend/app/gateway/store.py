@@ -42,6 +42,7 @@ from app.models import (
     positions,
 )
 from app.services.consents import owner_has_consent
+from app.services.health import mode06
 from app.services.vin import normalise_vin
 
 DTC_STATUS = {"03": DtcStatus.stored, "07": DtcStatus.pending, "0A": DtcStatus.permanent}
@@ -208,13 +209,20 @@ async def store_batch(
 
     await _store_dtcs(session, vehicle_id, trip_id, nb)
     if nb.mode06:
-        session.add_all(
-            Mode06Result(
-                vehicle_id=vehicle_id, trip_id=trip_id, ts=to_dt(ts), mid=mid, tid=tid,
-                uasid=uasid, value=value, min=lo, max=hi,
-            )
-            for ts, mid, tid, uasid, value, lo, hi in nb.mode06
-        )  # fmt: skip
+        protocol = nb.protocol or await session.scalar(
+            select(Vehicle.protocol).where(Vehicle.id == vehicle_id)
+        )
+        can = mode06.is_can(protocol)  # v1 scales CAN only (PRD 5); the rest stays raw
+        for ts, mid, tid, uasid, value, lo, hi in nb.mode06:
+            sc = mode06.scale(uasid, value, lo, hi) if can else None
+            session.add(
+                Mode06Result(
+                    vehicle_id=vehicle_id, trip_id=trip_id, ts=to_dt(ts), mid=mid, tid=tid,
+                    uasid=uasid, value=value, min=lo, max=hi,
+                    value_scaled=sc and sc.value, min_scaled=sc and sc.min,
+                    max_scaled=sc and sc.max, unit=sc and sc.unit, margin=sc and sc.margin,
+                )
+            )  # fmt: skip
     await _store_vehicle_info(session, vehicle_id, nb)
     await _apply_cmd_results(session, device.id, nb)
 

@@ -138,3 +138,17 @@ def test_stale_samples_do_not_stand_for_the_signal():
 def test_defaults_are_the_documented_seeds():
     assert DEFAULTS["warm_coolant_c"] == 80.0 and DEFAULTS["rest_parked_s"] == 3600
     assert DEFAULTS["min_window_s"] == 30 and DEFAULTS["cold_start_c"] == 40.0
+
+
+def test_mode06_margins_from_the_simulator_s_real_output():
+    import json
+    from pathlib import Path
+
+    sim = json.loads((Path(__file__).resolve().parents[2] / "backend/tests/data/sim_mode06.json").read_text())
+    rows = lambda ev: [(r["mid"], r["tid"], r["uasid"], r["value"], r["min"], r["max"])  # noqa: E731
+                       for r in ev["results"]]  # fmt: skip
+    healthy = compute(TripInput({}, mode06=rows(sim["healthy"])))
+    sick = compute(TripInput({}, mode06=rows(sim["misfiring"])))
+    assert {"m06_o2_b1s1", "m06_cat_b1", "m06_misfire"} <= set(healthy)
+    assert healthy["m06_misfire"].value == pytest.approx(1.0)
+    assert sick["m06_misfire"].value < 0  # cylinder 2 is over the ECU's limit

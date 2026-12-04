@@ -51,8 +51,9 @@ crying wolf on healthy cars?
 - **Real traces:** fault ramps added to VED cars' real indicator series, so two fault types
   are judged against real noise.
 
-**Ageing O2 sensor and catalyst** need Mode 06 (step 3). They're reported here as not yet
-covered, and left out of the target rate until step 3 adds them.
+**Mode 06 (step 3)** adds the ECU's own self-tests: O2 sensor response, catalyst
+efficiency and misfire counts per cylinder, as margins to the ECU's limits. With them, the
+target covers **all 9 library faults**.
 """)
 
 code(r"""
@@ -92,11 +93,14 @@ RELEVANT = {
     "low_coolant": ["coolant_idle_peak_c", "overheat_s", "warmup_s", "coolant_10min_c"],
     "vacuum_leak": TRIMS + ["maf_idle_norm", "maf_vs_map", "idle_rpm_std"],
     "dirty_maf": TRIMS + ["maf_idle_norm", "maf_vs_map"],
-    "misfire": ["idle_rpm_std"] + TRIMS,
-    "ageing_o2": TRIMS, "catalyst_degradation": TRIMS,
+    "misfire": ["idle_rpm_std", "m06_misfire"] + TRIMS,
+    "ageing_o2": TRIMS + ["m06_o2_b1s1", "m06_o2_b2s1"],
+    "catalyst_degradation": TRIMS + ["m06_cat_b1", "m06_cat_b2"],
 }
 MODE01_FAULTS = ["weak_battery", "failing_alternator", "stuck_open_thermostat", "low_coolant",
                  "vacuum_leak", "dirty_maf", "misfire"]
+# Since step 3 (Mode 06), the O2 sensor and catalyst are covered too: the target is all 9.
+ALL_FAULTS = MODE01_FAULTS + ["ageing_o2", "catalyst_degradation"]
 OUT = {"version": 1}
 print(f"{trips.run.nunique()} runs, {len(trips):,} trips, {trips.groupby('run').km.max().sum():,.0f} km")
 print(truth.groupby("fault")[["pending_km", "confirmed_km"]].apply(lambda d: d.notna().mean()).round(2))
@@ -135,11 +139,14 @@ TARGETS = {
     # SEED - validate (H10): no real data for these
     "batt_rest_v": ("abs", 0.03), "batt_crank_min_v": ("abs", 0.15),
     "charging_v_idle": ("abs", 0.05), "coolant_idle_peak_c": ("abs", 2.0),
+    # SEED - validate (H10): Mode 06 margins; no public data has Mode 06 at all
+    "m06_o2_b1s1": ("abs", 0.05), "m06_o2_b2s1": ("abs", 0.05),
+    "m06_cat_b1": ("abs", 0.05), "m06_cat_b2": ("abs", 0.05),
 }
 noisy = add_noise(trips, TARGETS, seed=7)
 check = pd.DataFrame({k: {"target": (t if kind == "abs" else f"{t:.1%} of median"),
                           "sim before": rmad_clean, "sim after": rmad_noisy}
-                      for k, (kind, t) in TARGETS.items()
+                      for k, (kind, t) in TARGETS.items() if k in trips  # e.g. no car has a bank-2 O2 test
                       for rmad_clean, rmad_noisy in [(trips[trips.fault == "clean"].groupby("run")[k].agg(rmad).median(),
                                                       noisy[noisy.fault == "clean"].groupby("run")[k].agg(rmad).median())]}).T
 print(check)
@@ -213,7 +220,7 @@ A small grid over the main thresholds. A setting qualifies if, on the **tuning**
 
 Among those, pick the highest detection rate, then the longest median lead before the
 pending code. Detection here means: Watch or above, before the confirmed code, raised by an
-indicator that can physically see the fault (`RELEVANT`), on the 7 Mode-01 faults.
+indicator that can physically see the fault (`RELEVANT`), on all 9 faults.
 
 Alerts are counted **per indicator** (the unit Phase 6 alerts on). On the first run, scoring
 on the car's combined level let an already-open false alarm on one indicator hide a real
@@ -232,7 +239,7 @@ t0 = time.time()
 for combo in itertools.product(*GRID.values()):
     s = with_(Settings(), **dict(zip(GRID, combo)))
     d, f = evaluate(s)
-    w = d[(d["at"] == "watch") & d.fault.isin(MODE01_FAULTS)]
+    w = d[(d["at"] == "watch") & d.fault.isin(ALL_FAULTS)]
     rows.append(dict(zip(GRID, combo)) | {
         "detect": w.detected.mean(), "lead_km_pending": w.lead_km_pending.median() if "lead_km_pending" in w else np.nan,
         "watch_fa": f["watch_per_1000km"], "ss_fa": f["ss_per_1000km"]})
@@ -280,7 +287,7 @@ def per_fault(d):
     t["window_km_med"] = d.join(win, on="run").groupby("fault").window_km.median()
     t["share_of_window_med"] = (d.join(win, on="run").assign(sh=lambda x: x.lead_km_pending / x.window_km)
                                 .groupby("fault").sh.median())
-    return t.reindex(MODE01_FAULTS + ["ageing_o2", "catalyst_degradation"])
+    return t.reindex(ALL_FAULTS)
 rep_w, rep_ss = per_fault(w), per_fault(ss)
 print("Watch or above:"); print(rep_w.round(2))
 print("\nService soon:"); print(rep_ss.round(2))
@@ -290,7 +297,7 @@ print(w[w.detected].groupby(["fault", "by"]).size().rename("n").to_string())
 """)
 
 code(r"""
-m01 = w[w.fault.isin(MODE01_FAULTS)]
+m01 = w[w.fault.isin(ALL_FAULTS)]
 lead = m01.lead_km_pending.dropna()
 TARGET = {
     "detection_rate": float(m01.detected.mean()),
@@ -348,7 +355,7 @@ for r, m in META[META.split == "report"].iterrows():
     else:
         tdet.append({"fault": m.fault} | score_fault(lv, truth.loc[r].to_dict(), RANK["watch"]))
 tdet = pd.DataFrame(tdet); tfa = false_alarms(tclean, tkm)
-tm = tdet[tdet.fault.isin(MODE01_FAULTS)]
+tm = tdet[tdet.fault.isin(ALL_FAULTS)]
 TRIVIAL = {"detection_rate": float(tm.detected.mean()),
            "median_lead_km_pending": float(tm.lead_km_pending.median()) if tm.lead_km_pending.notna().any() else None,
            "false_watch_per_1000km": tfa["watch_per_1000km"]}
@@ -382,7 +389,7 @@ def with_iso(r, lv):
     return lv
 
 idet, ifa = evaluate(CHOSEN, which=("report",), extra=with_iso)
-iw = idet[(idet["at"] == "watch") & idet.fault.isin(MODE01_FAULTS)]
+iw = idet[(idet["at"] == "watch") & idet.fault.isin(ALL_FAULTS)]
 ISO = {"detection_rate": float(iw.detected.mean()),
        "median_lead_km_pending": float(iw.lead_km_pending.median()) if iw.lead_km_pending.notna().any() else None,
        "false_watch_per_1000km": ifa["watch_per_1000km"], "false_ss_per_1000km": ifa["ss_per_1000km"],
@@ -475,7 +482,7 @@ would score. `median_share_of_window` is how much of it the detector actually us
 
 code(r"""
 gate = [
-    ("detect ≥ 70 % of injected gradual faults (7 Mode-01 faults, held-out)",
+    ("detect ≥ 70 % of injected gradual faults (all 9 faults, held-out)",
      TARGET["detection_rate"] >= 0.70, f"{TARGET['detection_rate']:.0%}"),
     ("median lead ≥ 500 km before the pending code",
      (TARGET["median_lead_km_pending"] or 0) >= 500,
