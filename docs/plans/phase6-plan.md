@@ -1,0 +1,234 @@
+# Phase 6 plan: Layer 4 narrative and alerts (DRAFT, awaiting approval)
+
+**PRD 13, Phase 6:** severity rules, alert lifecycle with hysteresis, the critical-packet
+fast path, health score, weekly report, web push and email.
+**Exit gate:** end to end, an injected fault in the simulator → an alert at the correct tier
+→ a push notification → a readable explanation.
+**PRD 9 latency:** a `Stop safely` alert is pushed **within 30 s** of the critical packet
+arriving; a trip's insights are updated within 5 minutes of upload.
+
+**What already exists:**
+- **Phase 2:** critical packets are stored and queued at priority 0, but the `alert.critical` job only writes to the audit log.
+- **Phase 3:** maintenance forecasts (due / overdue).
+- **Phase 4:** fault codes with reviewed severities and explanations, and the LLM layer (grounded, validated, cached, $2/month cap).
+- **Phase 5:** health anomalies with Watch / Service soon levels, already with hysteresis.
+
+There's nothing that turns these into **alerts**, tells anyone, or sums up the week.
+
+**Rules from the PRD, carried over:** severity comes from **rules**; the LLM only explains
+(principle 2). `Stop safely` is **deterministic** only. Every LLM call is logged, versioned
+and capped, with a template fallback.
+
+---
+
+## What Phase 6 builds
+
+```
+sources                     rules (config/alerts/rules.yaml, SEED)        lifecycle
+───────                     ──────────────────────────────────────        ─────────
+health anomalies  ─┐
+active fault codes ├──►  one desired alert per (car, rule, subject),  ──►  alerts table:
+maintenance due    │      at a tier: info / watch / service_soon /         open → escalate →
+codes cleared      │      stop_safely                                      resolved (or the
+critical packets  ─┘      (critical: deterministic, fast path)             owner records a repair)
+                                                    │
+                       explanation: fault codes reuse Phase 4's; health ──► insights
+                       alerts get `alert_explain.v1` (LLM, cached, capped) or a template
+                                                    │
+                       notify (policy by tier) ──► web push (VAPID) · email · in-app feed
+                                                    │                     (notifications log)
+weekly job ──► health score (a formula, not the LLM) + what changed + upcoming services
+               + one tip ──► weekly report (in-app, and email if chosen)
+```
+
+**Pipeline:** assemble → summarise → health.score → dtc.interpret → **alerts.evaluate**.
+**Fast path:** critical packet → `alert.critical` (priority 0) → Stop safely alert → push.
+
+Not in Phase 6:
+- the web app, PWA and its service worker (Phase 7). Push is tested against a minimal local page (Q6);
+- WhatsApp and SMS (PRD 12);
+- Layer 5 models. Only the repair-feedback **labels** are collected, as the PRD asks.
+
+## Techniques introduced (plain English)
+
+- **Desired-state reconciliation.** After each trip (and on each critical packet), the
+  rules work out which alerts *should* be open for the car right now. That list is compared
+  with what *is* open: new ones open, changed ones escalate, missing ones resolve. Re-running
+  is harmless, and an alert can't be opened twice. It's the same idea as Phase 5's anomaly
+  episodes.
+- **Alert hysteresis, on top of the sources' own.**
+  - **Re-opening:** a resolved alert can't re-open for the same subject within a cooldown, so it doesn't flap.
+  - **Escalating:** an alert always escalates straight away.
+  - **De-escalating:** it drops a tier only after the source has been lower for N trips.
+- **Web push (VAPID).** The browser gives the app a subscription: an endpoint plus keys. To
+  notify, the server signs a small message with its VAPID key and posts it to that endpoint.
+  The browser vendor's push service delivers it, even if the app is closed. It's free, and
+  no app store is involved.
+- **A transparent health score.** It starts at 100 and subtracts fixed points per open alert
+  by tier (e.g. Service soon −15). The formula and every deduction are shown, so the owner
+  can see why it's 72. There's no model and no LLM in the number.
+- **Notification budget.** Each tier has a channel policy. Non-urgent pushes are capped per
+  day and held back during quiet hours, so the owner isn't nagged into turning
+  notifications off. Stop safely is never held back.
+
+## Steps (dependency order, each with its gate)
+
+### Step 1: Alert rules, schema and lifecycle
+| File | Purpose |
+|---|---|
+| `backend/app/config/alerts/rules.yaml` | **SEED.** One rule per source:<br>- **health anomaly:** its level → the alert tier;<br>- **fault code:** its definition's severity, with pending codes capped at Watch unless stop-safely (Q3);<br>- **maintenance:** overdue → Watch, due within 14 days → Info;<br>- **codes recently cleared:** under 50 km or 3 warm-ups since clearing → Info;<br>- **critical packets:** each kind → Stop safely.<br><br>Also the lifecycle numbers: cooldown, de-escalation trips, notification policy (Q5). |
+| migration `0008_alerts` | `alerts`, `alert_events`, `notifications`, `push_subscriptions`, `notification_prefs`, `repair_feedback` (schema below) |
+| `backend/app/services/alerts/rules.py`, `lifecycle.py` | Sources → desired alerts → reconcile (open / escalate / de-escalate / resolve), each change recorded in `alert_events` |
+
+**Gate:** pytest:
+- each source maps to the right tier;
+- a pending code is capped at Watch unless stop-safely;
+- reconcile is idempotent;
+- escalation is immediate, de-escalation waits N trips, re-open waits for the cooldown;
+- recording a repair resolves the alert at once (the Phase 5 note: an anomaly alone takes ~17 trips to clear).
+
+### Step 2: The stage, and the critical fast path
+| File | Purpose |
+|---|---|
+| `backend/app/jobs/handlers/alerts_evaluate.py` | New last pipeline stage: reconcile the car's alerts after each trip |
+| `backend/app/jobs/handlers/alerts.py` | `alert.critical` rewritten: a Stop safely alert from the packet's kind and values (deterministic), then notify straight away |
+| `backend/app/jobs/wake.py` (if needed) | Make sure a priority-0 job wakes the embedded worker at once (ADR-008's NOTIFY), so the 30 s target holds |
+
+**Gate:** pytest:
+- the stage opens, escalates and resolves alerts from real Phase 3–5 data;
+- a critical packet creates a Stop safely alert, and a duplicate packet doesn't create a second;
+- **packet → alert → notification queued in under 30 s** with the embedded worker (measured).
+
+### Step 3: Explanations and the health score
+| File | Purpose |
+|---|---|
+| `backend/app/llm/prompts/alert_explain.v1.md` | For health-anomaly and maintenance alerts. The context is grounded (the indicator's plain name, its state, the car's make, model and engine, related active codes, banded usage), and has no personal data (as Phase 4). Fault-code alerts reuse the Phase 4 explanation. |
+| `backend/app/services/alerts/explain.py` | Pydantic answer and grounding check (the tier must equal the rule's); cache by input hash (`insights`, kind `alert_explanation`); template fallback; $2 cap (shared) |
+| `backend/app/services/alerts/score.py` + `config/alerts/score.yaml` | **SEED** formula and bands (Q7). Returns the score, the band and every deduction with its reason. |
+
+**Gate:** pytest:
+- explanations are schema-valid and grounded (fake LLM), with a template on any failure;
+- the score's worked examples match by hand;
+- the score is identical for identical alerts (no LLM in it).
+
+### Step 4: Notifications (web push + email)
+| File | Purpose |
+|---|---|
+| `backend/app/services/notify/push.py` | Web push with `pywebpush` (VAPID). An expired subscription (404 / 410) is removed. |
+| `backend/app/services/notify/email.py` | Email through the provider chosen in Q1, behind a small interface (`send(to, subject, text, html)`) |
+| `backend/app/services/notify/policy.py` | Who gets what (Q2 and Q5): the channel per tier, the daily push cap, quiet hours (never for Stop safely), and per-user preferences. Every send attempt is logged in `notifications`. |
+
+**Gate:** pytest, against a **local fake push service** and a fake mailbox (no network):
+- a Stop safely alert pushes and emails everyone it should, inside quiet hours too;
+- a Watch alert doesn't push;
+- the daily cap holds;
+- a 410 removes the subscription;
+- preferences are respected;
+- every attempt is logged.
+
+### Step 5: Weekly report and the API
+| File | Purpose |
+|---|---|
+| `backend/app/jobs/handlers/weekly_report.py` | Every Monday 07:00 Lagos per car: the score and its change since last week, alerts opened and resolved, upcoming services (Phase 3), and one tip. The tip comes from the LLM, grounded, from the week's facts, or from a curated tips list (Q4). Stored as an insight; emailed if the user chose that. It schedules itself for next week (no cron, ADR-008). |
+| `backend/app/api/alerts.py` | `GET /vehicles/{id}/alerts` (open + recent, with explanation), `GET /vehicles/{id}/alerts/{alert_id}` (history), `POST .../acknowledge`, `POST .../resolve` with **repair feedback** (structured choices + free text, PRD 5 Layer 5 labels) |
+| `backend/app/api/notify.py` | `POST/DELETE /me/push-subscriptions`, `GET /me/vapid-public-key`, `GET/PATCH /me/notification-prefs` |
+| `backend/app/api/score.py` | `GET /vehicles/{id}/score`, `GET /vehicles/{id}/reports/weekly` (latest + list) |
+| `backend/restfox/phase6_requests.py` | The Phase 6 request list |
+
+**Gate:**
+- pytest: the role matrix; a viewer can't resolve (manager+); repair feedback is stored and linked to the alert and its indicator history;
+- the weekly report is complete for a car with no alerts and one with several;
+- the Restfox list passes locally.
+
+### Step 6: End to end + live
+`scripts/phase6_gate.py`:
+- **A slow fault:** a simulated car with a failing alternator → health anomaly → **Service soon alert** → explanation → push captured by the local fake push service, and an email in the fake mailbox.
+- **A critical:** a car overheats → critical packet → **Stop safely alert pushed in under 30 s**.
+- **A clean car:** gets no push.
+
+Then deploy, and live:
+- VAPID keys and the email settings go on Railway;
+- the Restfox list passes;
+- a real email arrives in Wisdom's inbox;
+- a real push arrives in Wisdom's browser through a minimal local test page (Q6).
+
+**Gate:** the report shows each alert's tier, latency and explanation; the live email and push arrive.
+
+## Phase 6 schema (migration 0008)
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `alerts` | `id`, `vehicle_id`, `rule`, `subject` (indicator / code / item / critical kind), `severity`, `state` (open / acknowledged / resolved), `opened_at`, `updated_at`, `resolved_at`, `resolved_by` (source / owner_repair), `source_ref` (anomaly / dtc event id), `last_notified_at` | One open alert per (vehicle, rule, subject), enforced by a partial unique index |
+| `alert_events` | `alert_id`, `ts`, `kind` (opened / escalated / de-escalated / acknowledged / resolved), `from`, `to`, `actor` | The audit trail the owner sees |
+| `notifications` | `id`, `alert_id` (or weekly report), `user_id`, `channel` (push / email), `status` (sent / failed / skipped), `reason`, `ts` | Every attempt; feeds the daily cap and the admin page |
+| `push_subscriptions` | `id`, `user_id`, `endpoint`, `p256dh`, `auth`, `created_at`, `last_ok_at` | Unique endpoint; removed on 404 / 410 |
+| `notification_prefs` | `user_id` PK, `push` bool, `email` bool, `min_push_severity`, `quiet_start`, `quiet_end`, `weekly_email` bool | Defaults from Q5 |
+| `repair_feedback` | `id`, `alert_id`, `vehicle_id`, `user_id`, `went_to_mechanic`, `fixed` (structured list), `notes`, `created_at` | Layer 5 labels (PRD 5) |
+
+Weekly reports and alert explanations go in the existing `insights` table (new kinds).
+
+## Privacy (NDPA, PRD 10)
+
+- **Push payloads hold no personal data**, only the alert's title and an id; the app fetches the details after login.
+- **Email goes only to the account's own address,** and holds the car's nickname, never the VIN.
+- **The email provider becomes a processor.** It's recorded in `docs/compliance/` with its transfer basis, as for the LLM in Phase 4.
+- **LLM context:** the Phase 4 rule (technical facts only) is extended to alert explanations, with a test.
+
+## Expected monthly cost
+
+| Item | Estimate |
+|---|---|
+| Web push | **free** (browser vendors' push services) |
+| Email | **free tier** (Q1: Gmail SMTP ~500 a day, or Resend / Brevo free tiers) |
+| LLM: alert explanations + weekly tips | a few calls per car per week, ~$0.001 each → cents; inside the existing $2 cap |
+| New dependency `pywebpush` | no bill |
+
+**New monthly bill: none.**
+
+## Open questions for Wisdom
+
+1. **Email provider:**
+   - **Gmail SMTP with an app password** *(recommended for the MVP: free, no domain needed, ~500 emails a day; your Gmail sends them)*;
+   - **Resend's free tier** (3,000 a month; needs a domain you own to email anyone but yourself);
+   - **Brevo's free tier** (300 a day).
+
+   It sits behind a small interface, so switching later is one setting.
+2. **Who is notified:** everyone with access to the car (owner, managers and viewers; viewers are often the drivers), each able to turn things off *(recommended: PRD 5 says the driver only gets an urgent alert if they have the app)*, or the owner only?
+3. **Pending fault codes:** capped at **Watch** unless the code is stop-safely *(recommended: a pending code has been seen once and not confirmed)*, or the full tier at once?
+4. **LLM in Phase 6:** explanations for health and maintenance alerts, plus the weekly tip, **on** *(recommended)*. They're cached, grounded, inside the $2 cap, with templates as the fallback. Or templates only?
+5. **Notification policy** *(recommended defaults; each user can change them)*:
+   - **Stop safely:** push + email at once, always (even in quiet hours).
+   - **Service soon:** push (not 22:00–07:00 Lagos) + email.
+   - **Watch / Info:** in-app and the weekly report only.
+   - **Non-urgent pushes:** at most 3 per car per day.
+6. **Live push test before the web app exists:** a minimal local test page (subscribe in Chrome, receive a real push through Google's push service) *(recommended: proves VAPID end to end now)*, or the fake push service only until Phase 7?
+7. **Health score formula** (SEED; the deductions are shown to the owner). Start at 100 and subtract:
+
+   | Open alert | Deduction |
+   |---|---|
+   | Stop safely | −40 |
+   | Service soon | −15 |
+   | Watch | −5 |
+   | Info | 0 |
+   | Each overdue service | −5 |
+
+   The floor is 0. Bands: 85+ Good, 60–84 Fair, under 60 Needs attention. As proposed, or different weights?
+
+## SEED values to validate
+
+| # | Value | Where | Why unsure |
+|---|---|---|---|
+| A1 | Source → tier rules (pending cap, maintenance overdue = Watch, due within 14 days = Info) | `config/alerts/rules.yaml` | Product judgement |
+| A2 | "Codes recently cleared": under 50 km or 3 warm-ups since clearing | same | Used-car check thresholds |
+| A3 | Critical kinds → Stop safely, and the device's thresholds (coolant ≥ 115 °C, voltage < 11.8 V for 20 s) | same; device config (Phase 2 SEED) | Safety thresholds |
+| A4 | Re-open cooldown 7 days; de-escalate after 5 trips lower | same | Anti-flap tuning |
+| A5 | Notification policy, quiet hours 22:00–07:00, cap of 3 pushes a day | `config/alerts/rules.yaml` | Annoyance vs safety |
+| A6 | Health score weights and bands (Q7) | `config/alerts/score.yaml` | Product judgement |
+| A7 | Weekly report: Monday 07:00 Lagos | settings | Habit |
+| A8 | Curated tips list (if LLM tips are off) | `app/knowledge/tips/` | Local knowledge |
+| A9 | Repair-feedback choices (battery replaced, coolant topped up, spark plugs, …) | `config/alerts/repairs.yaml` | Mechanic vocabulary |
+
+## New ADRs in this phase
+
+- **ADR-016: Alerts are reconciled from their sources; severity is rules-only.** Covers desired-state reconciliation, the lifecycle and hysteresis, and why repair feedback closes an alert.
+- **ADR-017: Notification channels and budget.** Covers web push over VAPID, the email provider, the policy per tier, quiet hours and the cap, and that push payloads carry no personal data.
