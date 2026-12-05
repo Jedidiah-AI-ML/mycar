@@ -1,4 +1,17 @@
-# Phase 6 plan: Layer 4 narrative and alerts (DRAFT, awaiting approval)
+# Phase 6 plan: Layer 4 narrative and alerts (APPROVED 2026-12-05)
+
+**Decisions (Wisdom, 2026-12-05):** all seven open questions approved as recommended:
+- **Q1:** email through Gmail SMTP with an app password, behind a small interface
+- **Q2:** everyone with access to the car is notified (owner, managers, viewers), each able to turn things off
+- **Q3:** pending fault codes capped at Watch unless the code is stop-safely
+- **Q4:** LLM explanations for health and maintenance alerts, and the weekly tip, on (cached, grounded, $2 cap, template fallback)
+- **Q5:** the notification policy:
+  - Stop safely: push and email at any time;
+  - Service soon: push outside 22:00–07:00 Lagos, plus email;
+  - Watch / Info: in-app and the weekly report only;
+  - at most 3 non-urgent pushes per car per day.
+- **Q6:** a minimal local test page proves live push before the web app exists
+- **Q7:** health score: 100 − 40 per Stop safely, −15 per Service soon, −5 per Watch, −5 per overdue service; 85+ Good, 60–84 Fair, under 60 Needs attention
 
 **PRD 13, Phase 6:** severity rules, alert lifecycle with hysteresis, the critical-packet
 fast path, health score, weekly report, web push and email.
