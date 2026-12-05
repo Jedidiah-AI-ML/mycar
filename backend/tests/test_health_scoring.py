@@ -212,3 +212,9 @@ def test_every_scored_indicator_has_a_spec():
     from app.services.health.indicators import INDICATORS
 
     assert set(INDICATORS) == set(detect.SPECS)
+
+
+def test_a_trip_with_broken_timestamps_is_skipped_not_fatal():
+    t = np.array([0.0, 1.0, 2.0, 1.8e9])  # a device clock that jumped decades mid-trip
+    v = compute(TripInput({"rpm": (t, np.full(4, 750.0)), "speed": (t, np.zeros(4))}))
+    assert "idle_rpm_std" not in v

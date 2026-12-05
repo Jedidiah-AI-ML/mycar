@@ -346,6 +346,55 @@ async def test_clock_skew_is_corrected(client, session, at):
     assert offsets[0] > 10**12 and offsets[1] == 600_000 and offsets[2] == 0
 
 
+async def test_a_batch_sent_after_a_reboot_keeps_its_boot_s_clock(client, session, at):
+    """ADR-010 (amended): made before a reboot, sent after it. `sent_at` comes from the new
+    clock (here 1970 again), so it can't correct the batch. The offset learned for the
+    batch's own boot is used instead; with nothing learned, the times are kept as sent."""
+    rig = await make_rig(client, session)
+    rpm = catalogue().by_name["rpm"].id
+
+    async def first_rpm_ms(trip):
+        trip_id = select(Trip.id).where(Trip.device_trip == trip).scalar_subquery()
+        ts = await session.scalar(
+            select(func.min(readings.c.ts)).where(
+                readings.c.signal_id == rpm, readings.c.trip_id == trip_id
+            )
+        )
+        return int(ts.timestamp() * 1000)
+
+    # Boot 3, clock 10 min behind: learned from a live batch with a GNSS time.
+    t0 = T0 - 600_000
+    await post(client, rig, batch(rig, boot=3, trip=7, seq=0, t0=t0, sent_at=t0 + 60_250,
+                                  gnss_time=T0 + 60_250))  # fmt: skip
+    assert await first_rpm_ms(7) == T0
+    # Then an outage, a reboot (boot 4, clock back at 1970), and the backlog goes up:
+    # boot 3's seq 1, stamped on boot 3's clock, sent with the new clock's 1970 time.
+    later = batch(rig, boot=3, trip=7, seq=1, t0=t0 + 60_000, sent_at=5_000, sent_boot=4,
+                  gnss_time=T0 + 7_200_000)  # fmt: skip
+    r = await post(client, rig, later)
+    assert r.status_code == 200, r.text  # not rejected as "sent before t0"
+    stamps = (
+        await session.scalars(
+            select(readings.c.ts).where(readings.c.signal_id == rpm).order_by(readings.c.ts)
+        )
+    ).all()
+    # Boot 3's 10-minute offset, not the new clock's decades and not the 2 h delay.
+    assert int(stamps[60].timestamp() * 1000) == T0 + 60_000
+    off = await session.scalar(select(DeviceBatch.clock_offset_ms).where(DeviceBatch.seq == 1))
+    assert off == 600_000
+
+    # A boot nothing was ever learned for: the batch's own times are kept as sent.
+    first = batch(rig, boot=9, trip=8, seq=0, t0=T0 + 1_000_000, sent_at=99, sent_boot=10)
+    assert (await post(client, rig, first)).status_code == 200
+    assert await first_rpm_ms(8) == T0 + 1_000_000
+
+
+async def test_the_same_boot_still_rejects_sent_before_t0(client, session, at):
+    rig = await make_rig(client, session)
+    doc = batch(rig, t0=T0, sent_at=T0 - 5_000, sent_boot=17)  # the fixture batch is boot 17
+    assert (await post(client, rig, doc)).status_code == 422
+
+
 # ---------------------------------------------------------------- DTC lists
 
 

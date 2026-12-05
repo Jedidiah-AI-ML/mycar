@@ -101,10 +101,24 @@
           "type": "integer"
         },
         "sent_at": {
-          "description": "Device clock when this upload was attempted",
+          "description": "When this upload was attempted, on the clock that stamped this batch: the device clock now, minus any corrections applied to it since the batch was made (ADR-010)",
           "minimum": 0,
           "title": "Sent At",
           "type": "integer"
+        },
+        "sent_boot": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Boot counter when this upload was attempted. If it differs from `boot`, the batch was made before a reboot: `sent_at` is from a later clock and can't correct this batch's times (ADR-010)",
+          "title": "Sent Boot"
         },
         "gnss_time": {
           "anyOf": [
@@ -405,10 +419,24 @@
           "type": "integer"
         },
         "sent_at": {
-          "description": "Unix time in milliseconds",
+          "description": "As in a batch: on the clock that stamped `t`",
           "minimum": 0,
           "title": "Sent At",
           "type": "integer"
+        },
+        "sent_boot": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "As in a batch",
+          "title": "Sent Boot"
         },
         "kind": {
           "enum": [

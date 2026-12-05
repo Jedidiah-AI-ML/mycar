@@ -234,6 +234,20 @@ Then deploy, and run the Restfox list live.
 
 **Gate:** the report shows the lead times and the clean car's false-alarm count; the list passes live.
 
+🟡 **2026-12-05: local gate PASSED (18/18); live deploy next.** Report: `ml/reports/phase5_gate.md`. Four Corollas over 50 days, uploaded over HTTP with Lagos coverage; every trip of every car was health-scored, with 0 dead jobs.
+- **Lead before the pending code:** vacuum leak 233 km, failing alternator 428 km, stuck-open thermostat 27 km (its code sets about 75 km after it starts).
+- **Same trip as the notebook's code (±1):** run on the very device data uploaded, with the backend's settings and priors. The alternator and thermostat match exactly, the vacuum leak within one trip.
+- **Clean car:** no Service soon in 1,351 km, 2 Watch. Early Watch alerts on the fault cars before their faults started include the known idle-airflow mismatch (accepted gap 3).
+- **Two real bugs the gate found, both fixed with tests:**
+  1. **Broken timestamps:** a trip whose timestamps span decades (a device clock reset) made the indicator code allocate 13 GB. Both copies of the indicator code now skip any trip spanning over 6 hours (SEED).
+  2. **The clock bug, from Phase 2 (Wisdom: "fix it now"):** batches made before a reboot and sent after it were "corrected" with the new clock, shifting them by hours. That caused a false Service soon on the thermostat car. The fix is in ADR-010's amendment:
+     - `sent_at` is on the batch's own clock;
+     - a new optional `sent_boot`;
+     - the gateway applies the offset learned for the batch's own boot;
+     - older firmware is treated as before.
+
+     After the fix, no batch is shifted by more than 3.3 s, except the correct decades-long ones after a 1970 reset. Simulator 71/71; backend 494/494.
+
 ## Phase 5 schema (migration 0006)
 
 | Table | Key columns | Notes |

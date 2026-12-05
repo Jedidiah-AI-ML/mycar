@@ -101,11 +101,18 @@ def _sig(tr: TripInput, name: str):
     return (t[ok], v[ok]) if ok.any() else None
 
 
+MAX_TRIP_S = 6 * 3600  # SEED: a trip spanning longer than this has broken timestamps
+
+
 def _grid(tr: TripInput) -> np.ndarray | None:
-    """A 1 Hz time grid covering the trip, from the fast group (rpm, else speed)."""
+    """A 1 Hz time grid covering the trip, from the fast group (rpm, else speed). None if
+    the timestamps span more than `MAX_TRIP_S`: a device clock that jumped mid-trip must
+    not make one trip allocate gigabytes (the gate found one spanning 57 years)."""
     for name in ("rpm", "speed"):
         s = _sig(tr, name)
         if s is not None and len(s[0]) >= 2:
+            if s[0][-1] - s[0][0] > MAX_TRIP_S:
+                return None
             return np.arange(np.floor(s[0][0]), np.ceil(s[0][-1]) + 1.0)
     return None
 

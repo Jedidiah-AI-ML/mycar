@@ -43,10 +43,29 @@ class NormalisedBatch:
     cmd_results: list[tuple[int, str, str | None]] = field(default_factory=list)
     dropped_unknown_signals: int = 0
     dropped_out_of_range: int = 0
+    # Made before a reboot and sent after it: `sent_at` came from another clock, so the
+    # offset above is 0 for now; the store applies the offset learned for this boot.
+    sent_from_another_boot: bool = False
 
     @property
     def key(self) -> tuple[str, int, int, int]:
         return (self.device_id, self.boot, self.trip, self.seq)
+
+    def shift(self, ms: int) -> None:
+        """Move every time in the batch by `ms` (a clock correction found later)."""
+        if not ms:
+            return
+        self.clock_offset_ms += ms
+        self.readings = [(t + ms, sid, v) for t, sid, v in self.readings]
+        self.positions = [(t + ms, *rest) for t, *rest in self.positions]
+        self.dtc_lists = [(t + ms, *rest) for t, *rest in self.dtc_lists]
+        self.freeze_frames = [(t + ms, *rest) for t, *rest in self.freeze_frames]
+        self.mode06 = [(t + ms, *rest) for t, *rest in self.mode06]
+        if self.trip_start_ms is not None:
+            self.trip_start_ms += ms
+        if self.trip_end_ms is not None:
+            self.trip_end_ms += ms
+        self.trip_events = [{**e, "ts": e["ts"] + ms} if "ts" in e else e for e in self.trip_events]
 
 
 @dataclass
@@ -60,6 +79,13 @@ class NormalisedCritical:
     clock_offset_ms: int
     readings: list[tuple[int, int, float]]
     position: tuple[float, float] | None
+    sent_from_another_boot: bool = False
+
+    def shift(self, ms: int) -> None:
+        if ms:
+            self.clock_offset_ms += ms
+            self.ts_ms += ms
+            self.readings = [(t + ms, sid, v) for t, sid, v in self.readings]
 
 
 class DeviceAdapter(Protocol):

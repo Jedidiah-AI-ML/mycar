@@ -173,7 +173,20 @@ class BatchV1(_Strict):
     seq: int = Field(ge=0, description="Batch number within the trip, from 0")
     final: bool = Field(default=False, description="Last batch of the trip")
     t0: EpochMs = Field(description="Base time of this batch, device clock")
-    sent_at: EpochMs = Field(description="Device clock when this upload was attempted")
+    sent_at: EpochMs = Field(
+        description=(
+            "When this upload was attempted, on the clock that stamped this batch: the device "
+            "clock now, minus any corrections applied to it since the batch was made (ADR-010)"
+        )
+    )
+    sent_boot: int | None = Field(
+        default=None, ge=0,
+        description=(
+            "Boot counter when this upload was attempted. If it differs from `boot`, the "
+            "batch was made before a reboot: `sent_at` is from a later clock and can't "
+            "correct this batch's times (ADR-010)"
+        ),
+    )  # fmt: skip
     gnss_time: EpochMs | None = Field(
         default=None, description="GNSS time at sent_at, if the device has a fix"
     )
@@ -216,9 +229,14 @@ class BatchV1(_Strict):
             raise ValueError(f"at most {MAX_EVENTS_PER_BATCH} events per batch")
         return ev
 
+    @property
+    def sent_from_another_boot(self) -> bool:
+        return self.sent_boot is not None and self.sent_boot != self.boot
+
     @model_validator(mode="after")
     def _plausible_clock(self) -> "BatchV1":
-        if self.sent_at + 1000 < self.t0:
+        # Only comparable when the batch's own clock sent it (same boot).
+        if not self.sent_from_another_boot and self.sent_at + 1000 < self.t0:
             raise ValueError("sent_at is before t0")
         return self
 
@@ -239,7 +257,8 @@ class CriticalV1(_Strict):
     boot: int = Field(ge=0)
     trip: int = Field(ge=0)
     t: EpochMs = Field(description="Device clock when the condition was detected")
-    sent_at: EpochMs
+    sent_at: EpochMs = Field(description="As in a batch: on the clock that stamped `t`")
+    sent_boot: int | None = Field(default=None, ge=0, description="As in a batch")
     kind: Literal["coolant_high", "voltage_collapse", "misfire_severe", "other"]
     values: dict[SignalName, float] = Field(max_length=16)
     pos: tuple[float, float] | None = Field(default=None, description="[lat, lon] if consented")

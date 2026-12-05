@@ -152,3 +152,10 @@ def test_mode06_margins_from_the_simulator_s_real_output():
     assert {"m06_o2_b1s1", "m06_cat_b1", "m06_misfire"} <= set(healthy)
     assert healthy["m06_misfire"].value == pytest.approx(1.0)
     assert sick["m06_misfire"].value < 0  # cylinder 2 is over the ECU's limit
+
+
+def test_a_trip_with_broken_timestamps_is_skipped_not_fatal():
+    t = np.array([0.0, 1.0, 2.0, 1.8e9])  # a device clock that jumped decades mid-trip
+    s = {"rpm": (t, np.full(4, 750.0)), "speed": (t, np.zeros(4))}
+    v = compute(TripInput(s, displacement_l=1.8))
+    assert not {"idle_rpm_std", "trim_idle_b1", "high_rpm_share"} & set(v)

@@ -41,3 +41,33 @@ gateway must handle.
   in 5 car-weeks, 79 duplicates and 69 out-of-order arrivals.
 - Batches can carry 1970 timestamps until the first fix or ack after a reboot. The step 8
   skew correction must handle that case, not just small drift.
+
+## Amendment (2026-12-04, Phase 5 step 6): `sent_at` is on the batch's own clock
+
+**Found by the Phase 5 gate.**
+1. A device recorded part of a trip with a correct clock, then lost coverage.
+2. It rebooted before uploading, and the reboot reset its clock to 1970.
+3. It uploaded the backlog stamped with the *new* clock.
+
+The server compared that clock with its own time and shifted batches whose times were
+already right, by up to 2 hours. That moved one trip's warm-up from 744 s to 7,160 s and
+raised a false "Service soon". It hit 12 trips in 4 cars × 50 days (about 1 in 40). Two
+things had hidden it:
+- the simulator sent `max(now, t0)`, which turned "56 years" into "the upload delay";
+- the contract rejects `sent_at < t0`, so a real device would have had those batches refused forever.
+
+**The rule:** a clock offset is only valid for times stamped by the same clock.
+
+- **Within one boot (device):** `sent_at` is reported **on the clock that stamped the batch**. That's the device clock now, minus the corrections applied since the batch was made; the firmware knows those, because it applies them only at batch edges. The existing correction then holds unchanged.
+- **Across a reboot (new optional field):** the old clock is gone. The device reports its current clock and adds **`sent_boot`**, the boot counter at upload, refreshed per attempt like `sent_at`. When `sent_boot` differs from the batch's `boot`, the server:
+  - doesn't use `sent_at` to correct the batch;
+  - applies the offset **already learned for the batch's own boot**, from that boot's latest stored batch;
+  - keeps the times as sent, if nothing was learned yet;
+  - skips the `sent_at ≥ t0` check (`gateway/store.py: learned_offset`).
+- **Backward compatible:** older firmware that never sends `sent_boot` is treated exactly as before.
+- **Critical packets** carry `sent_boot` too, with the same rule.
+
+**Remaining limit:** a batch made under a 1970 clock in a boot that never sent anything live,
+then sent from a later boot, keeps its 1970 times. Its readings land outside any real trip
+window and don't affect health. The Phase 8 firmware can persist the last known offset to
+flash to close this.

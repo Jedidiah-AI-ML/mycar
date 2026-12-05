@@ -7,6 +7,11 @@ If they differ by more than `clock_skew_threshold_ms` (2 s), every time in the b
 shifted by the difference. Small differences are left alone: they're mostly network
 latency, not a wrong clock. A device whose clock restarted at 1970 after a reboot
 (ADR-010) is shifted by decades, which is exactly right.
+
+`sent_at` is on the clock that stamped the batch (ADR-010, amended 2026-12-04): the device
+subtracts any correction it applied since. Across a reboot it can't (the old clock is gone),
+so it says so with `sent_boot`: such a batch gets offset 0 here, and the store applies the
+offset already learned for that boot (`store.learned_offset`).
 """
 
 import json
@@ -67,13 +72,15 @@ class FreematicsOnePlus:
         b: BatchV1 = _decode(body, BatchV1)
         if b.device_id != device_id:
             raise PayloadError("device_id in the body doesn't match the device token")
-        offset = clock_offset_ms(b.sent_at, b.gnss_time if b.gnss_time is not None else received_ms)
+        other_boot = b.sent_from_another_boot
+        ref = b.gnss_time if b.gnss_time is not None else received_ms
+        offset = 0 if other_boot else clock_offset_ms(b.sent_at, ref)
         base = b.t0 + offset
         cat = catalogue().by_name
         out = NormalisedBatch(
             device_id=b.device_id, boot=b.boot, trip=b.trip, seq=b.seq, final=b.final,
             received_ms=received_ms, clock_offset_ms=offset, firmware=b.fw,
-            rssi=b.net.rssi, iccid=b.net.iccid,
+            rssi=b.net.rssi, iccid=b.net.iccid, sent_from_another_boot=other_boot,
         )  # fmt: skip
 
         for name, rows in b.s.items():
@@ -130,7 +137,8 @@ class FreematicsOnePlus:
         c: CriticalV1 = _decode(body, CriticalV1)
         if c.device_id != device_id:
             raise PayloadError("device_id in the body doesn't match the device token")
-        offset = clock_offset_ms(c.sent_at, received_ms)
+        other_boot = c.sent_boot is not None and c.sent_boot != c.boot
+        offset = 0 if other_boot else clock_offset_ms(c.sent_at, received_ms)
         ts = c.t + offset
         cat = catalogue().by_name
         readings = [
@@ -139,7 +147,7 @@ class FreematicsOnePlus:
         return NormalisedCritical(
             device_id=c.device_id, boot=c.boot, trip=c.trip, kind=c.kind, ts_ms=ts,
             received_ms=received_ms, clock_offset_ms=offset, readings=readings,
-            position=tuple(c.pos) if c.pos else None,
+            position=tuple(c.pos) if c.pos else None, sent_from_another_boot=other_boot,
         )  # fmt: skip
 
     # ------------------------------------------------------------ replies

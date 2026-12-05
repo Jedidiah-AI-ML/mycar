@@ -606,7 +606,20 @@ class Device:
             item.next_try_ms = true_ms + 10_000
             return
         doc = dict(item.doc)
-        doc["sent_at"] = max(self.clock.now(true_ms), doc.get("t0", doc.get("t", 0)))
+        # ADR-010 (amended 2026-12-04): `sent_at` is on the clock that stamped this item.
+        # Within a boot the firmware knows every correction it applied since, so it reports
+        # the item's own clock as it would read now. Across a reboot the old clock is gone:
+        # it reports its current clock and says so with `sent_boot` (the server then uses
+        # the offset it learned for the item's boot). The old `max(now, t0)` hid this.
+        if doc.get("boot") == self.boot:
+            if item.kind == "batch":
+                anchor_dev, anchor_true = doc["t0"], self.run_.true_t0[item.key]
+            else:
+                anchor_dev, anchor_true = doc["t"], item.created_ms
+            doc["sent_at"] = int(anchor_dev + (true_ms - anchor_true))
+        else:
+            doc["sent_at"] = self.clock.now(true_ms)
+        doc["sent_boot"] = self.boot
         if item.kind == "batch":
             have_fix = self.caps.gnss and self.fix_at_ms is None
             doc["gnss_time"] = true_ms if have_fix else None

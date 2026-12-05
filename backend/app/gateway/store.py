@@ -149,6 +149,19 @@ async def _pending_commands(session, device_id: str) -> list[DeviceCommand]:
 # ---------------------------------------------------------------- batches
 
 
+async def learned_offset(session, device_id: str, boot: int) -> int:
+    """The clock offset already found for this device and boot: the one stored with its most
+    recent batch. Used for a batch made before a reboot and sent after it, whose `sent_at`
+    comes from the new clock (ADR-010). 0 if nothing from that boot has arrived yet."""
+    v = await session.scalar(
+        select(DeviceBatch.clock_offset_ms)
+        .where(DeviceBatch.device_id == device_id, DeviceBatch.boot == boot)
+        .order_by(DeviceBatch.received_at.desc())
+        .limit(1)
+    )
+    return int(v or 0)
+
+
 async def store_batch(
     session: AsyncSession, device: Device, nb: NormalisedBatch, body_bytes: int
 ) -> StoreResult:
@@ -161,6 +174,8 @@ async def store_batch(
         res.discarded = True
         await _apply_cmd_results(session, device.id, nb)
         return res
+    if nb.sent_from_another_boot:
+        nb.shift(await learned_offset(session, nb.device_id, nb.boot))
 
     key = (
         insert(DeviceBatch)
@@ -373,6 +388,8 @@ async def store_critical(
     if vehicle_id is None:
         res.discarded = True
         return res
+    if nc.sent_from_another_boot:
+        nc.shift(await learned_offset(session, nc.device_id, nc.boot))
     dedupe = f"critical:{nc.device_id}:{nc.boot}:{nc.trip}:{nc.kind}"
     if await session.scalar(select(Job.id).where(Job.dedupe_key == dedupe)) is not None:
         res.dup = True
