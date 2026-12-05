@@ -1,5 +1,16 @@
 # Phase 5 plan: Layer 3 health indicators and anomaly detection (APPROVED 2026-11-25)
 
+**Status 2026-12-05: Phase 5 done.** The PRD exit gate is met:
+- the evaluation report: 100 % of the 9 faults detected and 0 false Service soon on held-out cars, with the lead-time gap (444 vs 500 km) accepted by Wisdom;
+- the backend reproduces the notebook's numbers;
+- end to end, every injected fault was caught before its code;
+- live, the request list passes.
+
+Along the way:
+- Mode 06 was added;
+- a Phase 2 clock bug was fixed (ADR-010 amended);
+- ADR-014 and ADR-015 were written.
+
 **Decisions (Wisdom, 2026-11-25):** all six open questions approved as recommended:
 - **Q1:** Mode 06 O2 response and catalyst margins replace "upstream O2 switching rate"
 - **Q2:** Isolation Forest is evaluated in notebook 04 and promoted only if it earns its place
@@ -234,7 +245,7 @@ Then deploy, and run the Restfox list live.
 
 **Gate:** the report shows the lead times and the clean car's false-alarm count; the list passes live.
 
-🟡 **2026-12-05: local gate PASSED (18/18); live deploy next.** Report: `ml/reports/phase5_gate.md`. Four Corollas over 50 days, uploaded over HTTP with Lagos coverage; every trip of every car was health-scored, with 0 dead jobs.
+✅ **Done 2026-12-05: local gate PASSED (18/18); live on Railway: Phase 5 request list 20/20, Phase 4's still 19/19** (migrations 0006 and 0007 are on Neon; the clock fix is deployed). Report: `ml/reports/phase5_gate.md`. Four Corollas over 50 days, uploaded over HTTP with Lagos coverage; every trip of every car was health-scored, with 0 dead jobs.
 - **Lead before the pending code:** vacuum leak 233 km, failing alternator 428 km, stuck-open thermostat 27 km (its code sets about 75 km after it starts).
 - **Same trip as the notebook's code (±1):** run on the very device data uploaded, with the backend's settings and priors. The alternator and thermostat match exactly, the vacuum leak within one trip.
 - **Clean car:** no Service soon in 1,351 km, 2 Watch. Early Watch alerts on the fault cars before their faults started include the known idle-airflow mismatch (accepted gap 3).
