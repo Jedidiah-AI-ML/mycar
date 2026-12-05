@@ -100,6 +100,23 @@ Not in Phase 6:
 - escalation is immediate, de-escalation waits N trips, re-open waits for the cooldown;
 - recording a repair resolves the alert at once (the Phase 5 note: an anomaly alone takes ~17 trips to clear).
 
+✅ **Done 2026-12-05:** 18 new tests in `tests/test_alerts_lifecycle.py`.
+- **`config/alerts/rules.yaml`** (SEED A1–A5) and **migration 0008**: 6 tables, 34 in all. The alerts table has a partial unique index allowing one live alert per (car, rule, subject); the database enforces it.
+- **`services/alerts/rules.py`** turns the sources into the alerts that should be open:
+  - open health anomalies, at their level;
+  - active fault codes, one per code at its most serious status, pending capped at Watch unless stop-safely;
+  - maintenance: overdue or due → Watch, soon → Info;
+  - codes cleared under 50 km ago → Info.
+- **The maintenance forecast** moved into `services/maintenance_vehicle.py` (`forecast_vehicle`), so the endpoint and the alerts compute it once and can't disagree. The 72 maintenance tests are unchanged and pass.
+- **`services/alerts/lifecycle.py`** reconciles:
+  - **opening:** a 7-day cooldown before re-opening, unless the tier is higher or Stop safely;
+  - **escalating** at once, and **de-escalating** after 5 trips at the lower tier;
+  - **resolving** when the source is gone;
+  - **owner actions:** acknowledge, and resolve, where "repaired" closes the alert at once while the lingering anomaly stays quiet;
+  - **critical alerts:** a repeat renews the alert, and it auto-resolves after 3 quiet trips, counted from `last_raised_at` (not `updated_at`, which acknowledging would move).
+
+  Every change is an `alert_events` row.
+
 ### Step 2: The stage, and the critical fast path
 | File | Purpose |
 |---|---|

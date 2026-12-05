@@ -1,6 +1,14 @@
 """Importing this package registers every model on `Base.metadata` (Alembic relies on it)."""
 
 from app.models.access import AuditEvent, VehicleAccess
+from app.models.alerts import (
+    Alert,
+    AlertEvent,
+    Notification,
+    NotificationPrefs,
+    PushSubscription,
+    RepairFeedback,
+)
 from app.models.consent import Consent
 from app.models.device import Device, DeviceAssignment, DeviceBatch, DeviceCommand
 from app.models.dtc import DtcDefinition, Insight, LlmCall
@@ -30,6 +38,12 @@ from app.models.user import RefreshToken, User
 from app.models.vehicle import Vehicle
 
 __all__ = [
+    "Alert",
+    "AlertEvent",
+    "Notification",
+    "NotificationPrefs",
+    "PushSubscription",
+    "RepairFeedback",
     "Anomaly",
     "Baseline",
     "TripIndicator",

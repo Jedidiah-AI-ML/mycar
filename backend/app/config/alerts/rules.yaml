@@ -1,0 +1,39 @@
+# Alert rules (Phase 6, Layer 4). Severity comes from these rules, never from the LLM
+# (PRD principle 2). Stop safely is deterministic only.
+#
+# SEED - validate (A1-A5): every threshold and tier here. Wisdom: product and safety calls.
+
+version: 1
+
+tiers: [info, watch, service_soon, stop_safely]   # least to most urgent
+
+rules:
+  # A health indicator raised by the Phase 5 detector (hysteresis already applied there).
+  health_anomaly:
+    levels: {watch: watch, service_soon: service_soon}
+
+  # An active fault code: its reviewed definition's severity (Phase 4).
+  fault_code:
+    pending_cap: watch          # Q3: seen once, not confirmed -> at most Watch...
+    pending_cap_exempt: [stop_safely]   # ...unless the code itself means "stop safely"
+    unknown_code: watch         # a code not in our list (same as its template answer)
+
+  # Maintenance (Phase 3 forecast statuses).
+  maintenance:
+    statuses: {overdue: watch, due: watch, soon: info}    # A1
+
+  # Codes cleared recently: someone may have hidden a fault (used-car check).
+  codes_cleared:
+    below_km: 50                # A2: distance since codes were cleared (PID 0x31)
+    tier: info
+
+  # Device critical packets (on-device Stop-safely checks, PRD 5). Thresholds are in the
+  # device config (simulator/config/device.yaml; firmware in Phase 8): A3.
+  critical:
+    kinds: [coolant_high, voltage_collapse, misfire_severe, other]
+    tier: stop_safely
+    auto_resolve_after_trips: 3   # no repeat in this many trips -> resolved (A4)
+
+lifecycle:                      # A4
+  reopen_cooldown_days: 7       # a resolved alert for the same subject stays quiet this long
+  deescalate_after_trips: 5     # a lower tier must hold this long before the alert drops
