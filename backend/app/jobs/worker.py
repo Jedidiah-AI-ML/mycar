@@ -32,20 +32,22 @@ from app.jobs.registry import get_job
 
 log = logging.getLogger("app.worker")
 
-_CLAIM = text(
-    """
+_CLAIM_SQL = """
     UPDATE jobs SET status = 'running', locked_by = :worker,
            locked_until = now() + make_interval(secs => :lease), attempts = attempts + 1
     WHERE id = (
         SELECT id FROM jobs
-        WHERE status IN ('queued', 'failed') AND run_at <= now()
+        WHERE status IN ('queued', 'failed') AND run_at <= now() {lane}
         ORDER BY priority, run_at, id
         FOR UPDATE SKIP LOCKED
         LIMIT 1
     )
     RETURNING id, name, payload, attempts, max_attempts
-    """
-)
+"""
+_CLAIM = text(_CLAIM_SQL.format(lane=""))
+# The fast lane (Phase 6): only urgent jobs, so a Stop-safely push never waits behind a
+# slow job (an LLM call can take up to a minute) on the main worker.
+_CLAIM_FAST = text(_CLAIM_SQL.format(lane="AND priority <= :max_priority"))
 
 _RECLAIM = text(
     """
@@ -84,6 +86,13 @@ _NEXT_DUE = text(
     ) - now()))
     """
 )
+_NEXT_DUE_FAST = text(
+    """
+    SELECT EXTRACT(EPOCH FROM (
+        (SELECT min(run_at) FROM jobs
+         WHERE status IN ('queued', 'failed') AND priority <= :max_priority) - now()))
+    """
+)
 
 
 class Worker:
@@ -96,6 +105,7 @@ class Worker:
         backoff_base_s: float = 10.0,  # SEED - validate (S10): retry n waits base * 2^(n-1)
         max_idle_s: float = 6 * 3600,  # SEED - validate (S14): longest sleep with no wake
         listen: bool = False,
+        max_priority: int | None = None,  # set: a fast lane that only takes these jobs
         error_retry_s: float = 30.0,
     ) -> None:
         self.sm = sessionmaker or get_sessionmaker()
@@ -104,6 +114,7 @@ class Worker:
         self.backoff_base_s = backoff_base_s
         self.max_idle_s = max_idle_s
         self.listen = listen
+        self.max_priority = max_priority
         self.error_retry_s = error_retry_s
         self._wake = asyncio.Event()
         self._stop = asyncio.Event()
@@ -120,10 +131,12 @@ class Worker:
 
     async def run_once(self) -> bool:
         """Claim and run one job. Returns False if nothing was ready."""
+        params = {"worker": self.worker_id, "lease": self.lease_s}
+        claim = _CLAIM
+        if self.max_priority is not None:
+            claim, params["max_priority"] = _CLAIM_FAST, self.max_priority
         async with self.sm() as s:
-            row = (
-                await s.execute(_CLAIM, {"worker": self.worker_id, "lease": self.lease_s})
-            ).first()
+            row = (await s.execute(claim, params)).first()
             await s.commit()
         if row is None:
             return False
@@ -185,7 +198,10 @@ class Worker:
     async def next_due_in(self) -> float | None:
         """Seconds until the next job is due or a lease expires (None: nothing pending)."""
         async with self.sm() as s:
-            secs = await s.scalar(_NEXT_DUE)
+            if self.max_priority is None:
+                secs = await s.scalar(_NEXT_DUE)
+            else:
+                secs = await s.scalar(_NEXT_DUE_FAST, {"max_priority": self.max_priority})
         return None if secs is None else max(float(secs), 0.0)
 
     async def run(self) -> None:

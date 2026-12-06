@@ -129,6 +129,15 @@ Not in Phase 6:
 - a critical packet creates a Stop safely alert, and a duplicate packet doesn't create a second;
 - **packet → alert → notification queued in under 30 s** with the embedded worker (measured).
 
+✅ **Done 2026-12-06:** 5 new tests in `tests/test_alerts_pipeline.py`.
+- **A fast lane for urgent jobs.** The single embedded worker ran one job at a time, and a Stop-safely job could wait behind an LLM call (up to a minute).
+  - **What it is:** a second embedded loop that claims only priority-0 jobs (`Worker(max_priority=0)`), woken with the main one (`wake.add`).
+  - **No extra cost:** it sleeps like the main worker (ADR-008).
+  - **Measured: 0.35 s** from packet to alert to notification while the main worker was busy in a 20 s job (PRD 9: 30 s).
+- **`alerts.evaluate`** is the last pipeline stage: assemble → summarise → health.score → dtc.interpret → alerts.evaluate. Re-running it queues nothing new.
+- **`alert.critical` rewritten:** the packet's kind becomes a Stop safely alert (deterministic). A retried or repeated packet renews the alert instead of duplicating it.
+- **`alert.notify`:** one job per opened, re-opened or escalated alert, at priority 0 for Stop safely and 50 otherwise. It calls `services/notify.dispatch()`, which only logs until step 4.
+
 ### Step 3: Explanations and the health score
 | File | Purpose |
 |---|---|

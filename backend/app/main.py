@@ -38,22 +38,30 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     stop = asyncio.Event()
     tasks: list[asyncio.Task] = []
-    worker: Worker | None = None
+    workers: list[Worker] = []
 
     if settings.db_idle_release_s > 0:
         releaser = IdlePoolReleaser(get_engine(), settings.db_idle_release_s)
         tasks.append(asyncio.create_task(releaser.run(stop), name="db-idle-release"))
     if settings.worker_mode == "embedded":
+        # The main worker runs everything; the fast lane only priority-0 jobs (Stop-safely
+        # alerts and their pushes), so they never wait behind a slow job (Phase 6, PRD 9:
+        # pushed within 30 s). It sleeps like the main one (ADR-008): no extra DB traffic.
         worker = Worker(max_idle_s=settings.worker_max_idle_s)
+        fast = Worker(worker_id=f"{worker.worker_id}-fast", max_priority=0,
+                      max_idle_s=settings.worker_max_idle_s)  # fmt: skip
+        workers += [worker, fast]
         wake.install(worker._wake)
+        wake.add(fast._wake)
         tasks.append(asyncio.create_task(worker.run(), name="embedded-worker"))
+        tasks.append(asyncio.create_task(fast.run(), name="embedded-worker-fast"))
     try:
         yield
     finally:
         stop.set()
-        if worker is not None:
-            worker.stop()  # finishes the current job, then exits
-            wake.install(None)
+        for w in workers:
+            w.stop()  # finishes the current job, then exits
+        wake.install(None)
         await asyncio.gather(*tasks, return_exceptions=True)
         await get_engine().dispose()
 

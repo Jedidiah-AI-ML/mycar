@@ -1,0 +1,45 @@
+"""`alerts.evaluate`: bring the car's alerts in line with its sources after a trip
+(Phase 6, ADR-016). The last pipeline stage: it reads what health.score and dtc.interpret
+just wrote. Changes worth telling queue an `alert.notify` job."""
+
+import logging
+import uuid
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.jobs.pipeline import next_stage
+from app.jobs.queue import enqueue
+from app.jobs.registry import job
+from app.models import Trip, Vehicle
+from app.services.alerts.lifecycle import queue_notifications, reconcile
+from app.services.alerts.rules import desired_alerts
+
+log = logging.getLogger("app.jobs.alerts_evaluate")
+NAME = "alerts.evaluate"
+
+
+@job(NAME, max_attempts=5)
+async def evaluate_alerts(payload: dict, session: AsyncSession) -> None:
+    trip_id = uuid.UUID(payload["trip_id"])
+    trip = await session.get(Trip, trip_id)
+    if trip is None:
+        return
+    vehicle = await session.get(Vehicle, trip.vehicle_id)
+    if vehicle is not None and vehicle.deleted_at is None:
+        changes = await reconcile(session, vehicle.id, await desired_alerts(session, vehicle))
+        queued = await queue_notifications(session, changes)
+        log.info("alerts evaluated", extra={
+            "trip_id": str(trip_id), "changes": [(c.alert.subject, c.kind) for c in changes],
+            "notifications": queued})  # fmt: skip
+    if (nxt := next_stage(NAME)) is not None:
+        await enqueue(session, nxt, {"trip_id": str(trip_id)}, dedupe_key=f"{nxt}:{trip_id}")
+
+
+@job("alert.notify", max_attempts=8)
+async def notify_alert(payload: dict, session: AsyncSession) -> None:
+    from app.models import Alert
+    from app.services.notify import dispatch
+
+    alert = await session.get(Alert, int(payload["alert_id"]))
+    if alert is not None and alert.state != "resolved":
+        await dispatch(session, alert, payload["kind"])

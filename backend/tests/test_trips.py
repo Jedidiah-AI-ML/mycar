@@ -192,11 +192,14 @@ def test_find_gaps():
 
 
 def test_pipeline_stages_through_phase_3():
-    assert STAGES == ("trip.assemble", "trip.summarise", "health.score", "dtc.interpret")
+    assert STAGES == (
+        "trip.assemble", "trip.summarise", "health.score", "dtc.interpret", "alerts.evaluate",
+    )  # fmt: skip
     assert next_stage("trip.assemble") == "trip.summarise"
     assert next_stage("trip.summarise") == "health.score"
     assert next_stage("health.score") == "dtc.interpret"
-    assert next_stage("dtc.interpret") is None
+    assert next_stage("dtc.interpret") == "alerts.evaluate"
+    assert next_stage("alerts.evaluate") is None
 
 
 # ---------------------------------------------------------------- concurrency

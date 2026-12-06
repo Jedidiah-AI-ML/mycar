@@ -3,6 +3,7 @@
 from app.jobs.handlers import (  # noqa: F401
     account,
     alerts,
+    alerts_evaluate,
     dtc_interpret,
     health_score,
     system,

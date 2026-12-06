@@ -171,3 +171,26 @@ async def resolve_by_owner(session, a: Alert, user_id, *, repaired: bool,
                  user=user_id, note=note)  # fmt: skip
     await session.flush()
     return c
+
+
+NOTIFY_KINDS = ("opened", "reopened", "escalated")
+
+
+async def queue_notifications(session, changes: list[Change]) -> int:
+    """An `alert.notify` job per change worth telling (opened, re-opened, escalated).
+    Stop safely goes at priority 0, so the fast lane sends it (PRD 9: within 30 s)."""
+    from app.jobs.queue import enqueue
+
+    n = 0
+    for c in changes:
+        if c.kind not in NOTIFY_KINDS:
+            continue
+        a = c.alert
+        urgent = a.severity == "stop_safely"
+        await enqueue(
+            session, "alert.notify", {"alert_id": a.id, "kind": c.kind},
+            priority=0 if urgent else 50,
+            dedupe_key=f"alert.notify:{a.id}:{c.kind}:{a.severity}",
+        )  # fmt: skip
+        n += 1
+    return n
