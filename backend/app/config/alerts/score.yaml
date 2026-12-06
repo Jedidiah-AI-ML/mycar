@@ -1,0 +1,21 @@
+# Health score (Phase 6, decision Q7). A transparent formula, not a model and not the LLM:
+# start at 100, take off points per open alert by tier, never below 0. The owner sees each
+# deduction and why.
+#
+# An overdue service is a Watch alert (config/alerts/rules.yaml), so it costs 5 points once:
+# the same as Q7's "-5 per overdue service", without counting it twice.
+#
+# SEED - validate (A6): the weights and bands.
+
+version: 1
+start: 100
+floor: 0
+deductions:
+  stop_safely: 40
+  service_soon: 15
+  watch: 5
+  info: 0
+bands:            # the lowest score in each band, best first
+  - {name: Good, min: 85}
+  - {name: Fair, min: 60}
+  - {name: Needs attention, min: 0}

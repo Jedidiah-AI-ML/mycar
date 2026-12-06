@@ -150,6 +150,20 @@ Not in Phase 6:
 - the score's worked examples match by hand;
 - the score is identical for identical alerts (no LLM in it).
 
+✅ **Done 2026-12-06:** 14 new tests in `tests/test_alerts_explain.py`.
+- **`alert_explain.v1`** explains health and maintenance alerts:
+  - **Context (`services/alerts/context.py`):** strict, with no field for a VIN, owner, location or device. It holds **words, not values** ("lower than this car's usual", "a slow drift", "overdue", "every 5,000 km or 3 months"), so its cache key doesn't change with every trip or day.
+  - **Grounding:** the tier must equal the rule's, and only the car's active codes may be mentioned.
+  - **Cache:** `insights` (kind `alert_explanation`). Two rejected answers → the template, cached so it isn't re-bought; a skipped call (no key / over budget) → the template, not cached, so it's retried.
+- **Fault-code alerts** reuse their Phase 4 explanation.
+- **Stop safely and "codes cleared" are fixed templates only** (SEED A10, safety wording to check): no model, no delay, and wording that can't drift. The Stop-safely text says to wait until the engine has cooled and never to open a hot radiator cap.
+- **Health score (`services/alerts/score.py`, `config/alerts/score.yaml`):**
+  - 100 − 40 per Stop safely / 15 per Service soon / 5 per Watch, with a floor of 0;
+  - bands: 85+ Good, 60–84 Fair, under 60 Needs attention;
+  - every deduction carries a plain reason;
+  - an overdue service is a Watch alert, so it costs 5 points once, not twice.
+- **When explanations are made:** `alerts.evaluate` explains a health or maintenance alert when it opens or rises, before queueing its notification. This runs on the main worker, so it never delays a Stop-safely push.
+
 ### Step 4: Notifications (web push + email)
 | File | Purpose |
 |---|---|

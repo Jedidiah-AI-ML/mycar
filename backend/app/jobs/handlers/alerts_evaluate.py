@@ -1,6 +1,8 @@
 """`alerts.evaluate`: bring the car's alerts in line with its sources after a trip
 (Phase 6, ADR-016). The last pipeline stage: it reads what health.score and dtc.interpret
-just wrote. Changes worth telling queue an `alert.notify` job."""
+just wrote. A health or maintenance alert that opens or rises is explained here (LLM,
+cached; on the main worker, so it never delays a Stop-safely push), then each change worth
+telling queues an `alert.notify` job."""
 
 import logging
 import uuid
@@ -11,7 +13,8 @@ from app.jobs.pipeline import next_stage
 from app.jobs.queue import enqueue
 from app.jobs.registry import job
 from app.models import Trip, Vehicle
-from app.services.alerts.lifecycle import queue_notifications, reconcile
+from app.services.alerts.explain import explain
+from app.services.alerts.lifecycle import NOTIFY_KINDS, queue_notifications, reconcile
 from app.services.alerts.rules import desired_alerts
 
 log = logging.getLogger("app.jobs.alerts_evaluate")
@@ -27,6 +30,9 @@ async def evaluate_alerts(payload: dict, session: AsyncSession) -> None:
     vehicle = await session.get(Vehicle, trip.vehicle_id)
     if vehicle is not None and vehicle.deleted_at is None:
         changes = await reconcile(session, vehicle.id, await desired_alerts(session, vehicle))
+        for c in changes:
+            if c.kind in NOTIFY_KINDS and c.alert.rule in ("health_anomaly", "maintenance"):
+                await explain(session, c.alert)
         queued = await queue_notifications(session, changes)
         log.info("alerts evaluated", extra={
             "trip_id": str(trip_id), "changes": [(c.alert.subject, c.kind) for c in changes],
