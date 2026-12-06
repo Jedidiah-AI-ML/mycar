@@ -1,0 +1,16 @@
+# Weekly-report tips used when the LLM tip isn't available (Phase 6, decision Q4).
+# SEED - validate (A8): general car-care knowledge in plain words, written for Lagos driving.
+# Wisdom: replace or add from your own experience.
+
+version: 1
+tips:
+  - "Check your coolant level once a week, but only when the engine is cold: never open the radiator cap on a hot engine."
+  - "Long idling in traffic heats the engine and wastes fuel. If you'll be stopped for several minutes, switching off can help, as long as the battery is healthy."
+  - "Buy fuel from busy, reputable stations: dirty or watered fuel can block injectors and filters and trigger lean-running warnings."
+  - "Check tyre pressures every two weeks when the tyres are cold. Under-inflated tyres wear faster and use more fuel, especially in heat."
+  - "If the temperature gauge climbs above its usual place, turn off the air conditioning and turn the heater to full: it pulls heat out of the engine until you can stop safely."
+  - "Keep the battery terminals clean and tight. Loose or corroded terminals cause hard starting and can confuse the charging system."
+  - "Gentle braking and accelerating in stop-go traffic saves brake pads and fuel, and is easier on the engine mounts."
+  - "Dust clogs the engine air filter quickly in harmattan season. A clean filter helps the engine breathe and run smoothly."
+  - "Don't ignore a warning light that comes on and goes off: the car may have stored a fault code even when the light is off."
+  - "Topping up engine oil between services is fine if the level is low, but use the grade in your owner's manual."

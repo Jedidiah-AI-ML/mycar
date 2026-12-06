@@ -9,4 +9,5 @@ from app.jobs.handlers import (  # noqa: F401
     system,
     trip_summary,
     trips,
+    weekly_report,
 )

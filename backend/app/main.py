@@ -15,6 +15,7 @@ from app.api import (
     access,
     account,
     admin,
+    alerts,
     auth,
     car_health,
     codes,
@@ -22,6 +23,7 @@ from app.api import (
     health,
     ingest,
     maintenance,
+    notify,
     vehicles,
 )
 from app.core.config import get_settings
@@ -100,6 +102,9 @@ def create_app() -> FastAPI:
     app.include_router(codes.router)
     app.include_router(codes.admin_router)
     app.include_router(car_health.router)
+    app.include_router(alerts.router)
+    app.include_router(alerts.choices_router)
+    app.include_router(notify.router)
     return app
 
 

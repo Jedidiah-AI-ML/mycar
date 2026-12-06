@@ -1,0 +1,518 @@
+{
+  "info": {
+    "name": "AutoCare Phase 6 (alerts)",
+    "_postman_id": "b6b60f5a-2a8a-5118-a68f-1277e171da12",
+    "description": "Run in order. Change `run` before each full run.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Liveness -> 200",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base}}/health",
+        "description": "Expect HTTP 200."
+      }
+    },
+    {
+      "name": "02 Readiness (DB + migrations) -> 200",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base}}/health/ready",
+        "description": "Expect HTTP 200. Check: checks.migrations = \"head\"."
+      }
+    },
+    {
+      "name": "03 Register owner -> 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/auth/register",
+        "description": "Expect HTTP 201.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email_owner}}\",\n  \"password\": \"restfox-pass-123\",\n  \"display_name\": \"email_owner\",\n  \"consents\": [\n    \"service_processing\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "04 Log in owner -> 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/auth/login",
+        "description": "Expect HTTP 200. Then save: token = response.access_token.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email_owner}}\",\n  \"password\": \"restfox-pass-123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "05 Add a car -> 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles",
+        "description": "Expect HTTP 201. Then save: vid = response.id.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"make\": \"Toyota\",\n  \"model\": \"Corolla\",\n  \"year\": 2009,\n  \"displacement_l\": 1.8,\n  \"cylinders\": 4\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "06 Alerts on a new car: none, score 100 -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/alerts",
+        "description": "Expect HTTP 200. Check: open = [], recently_resolved = [], score.score = 100, score.band = \"Good\"."
+      }
+    },
+    {
+      "name": "07 The score alone -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/score",
+        "description": "Expect HTTP 200. Check: score = 100, deductions = []."
+      }
+    },
+    {
+      "name": "08 Weekly reports: none yet -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/reports/weekly",
+        "description": "Expect HTTP 200."
+      }
+    },
+    {
+      "name": "09 An alert that doesn't exist -> 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/alerts/999999999",
+        "description": "Expect HTTP 404."
+      }
+    },
+    {
+      "name": "10 Resolve an alert that doesn't exist -> 404",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/alerts/999999999/resolve",
+        "description": "Expect HTTP 404.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"repaired\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "11 Repair choices -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/alert-repair-choices",
+        "description": "Expect HTTP 200. Check: alternator = \"Alternator repaired or replaced\"."
+      }
+    },
+    {
+      "name": "12 The push key (enabled once VAPID is set) -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/me/vapid-public-key",
+        "description": "Expect HTTP 200."
+      }
+    },
+    {
+      "name": "13 Save a browser's push subscription -> 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/me/push-subscriptions",
+        "description": "Expect HTTP 201.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"endpoint\": \"https://push.example/{{run}}\",\n  \"keys\": {\n    \"p256dh\": \"BOr-test-p256dh-key-0123456789\",\n    \"auth\": \"test-auth-123\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "14 A subscription with a bad endpoint -> 422",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/me/push-subscriptions",
+        "description": "Expect HTTP 422.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"endpoint\": \"not a url\",\n  \"keys\": {\n    \"p256dh\": \"BOr-test-p256dh-key-0123456789\",\n    \"auth\": \"test-auth-123\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "15 Notification preferences: the defaults -> 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/me/notification-prefs",
+        "description": "Expect HTTP 200. Check: push = true, min_push_severity = \"service_soon\", weekly_email = false."
+      }
+    },
+    {
+      "name": "16 Turn on the weekly email; push from Watch up -> 200",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/me/notification-prefs",
+        "description": "Expect HTTP 200. Check: weekly_email = true, min_push_severity = \"watch\".",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"weekly_email\": true,\n  \"min_push_severity\": \"watch\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "17 An unknown tier -> 422",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/me/notification-prefs",
+        "description": "Expect HTTP 422.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"min_push_severity\": \"loud\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "18 Forget the push subscription -> 204",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/me/push-subscriptions",
+        "description": "Expect HTTP 204.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"endpoint\": \"https://push.example/{{run}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "19 Alerts without logging in -> 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base}}/vehicles/{{vid}}/alerts",
+        "description": "Expect HTTP 401."
+      }
+    },
+    {
+      "name": "20 Register a stranger -> 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/auth/register",
+        "description": "Expect HTTP 201.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email_stranger}}\",\n  \"password\": \"restfox-pass-123\",\n  \"display_name\": \"email_stranger\",\n  \"consents\": [\n    \"service_processing\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "21 Log in stranger -> 200",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/auth/login",
+        "description": "Expect HTTP 200. Then save: token_s = response.access_token.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email_stranger}}\",\n  \"password\": \"restfox-pass-123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "22 Stranger reads the alerts (hidden) -> 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_s}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/alerts",
+        "description": "Expect HTTP 404."
+      }
+    },
+    {
+      "name": "23 Stranger reads the score (hidden) -> 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_s}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/score",
+        "description": "Expect HTTP 404."
+      }
+    },
+    {
+      "name": "24 Delete the car -> 204",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}",
+        "description": "Expect HTTP 204."
+      }
+    },
+    {
+      "name": "25 Alerts of a deleted car -> 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/vehicles/{{vid}}/alerts",
+        "description": "Expect HTTP 404."
+      }
+    },
+    {
+      "name": "26 Delete the owner account -> 204",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base}}/me",
+        "description": "Expect HTTP 204."
+      }
+    },
+    {
+      "name": "27 Delete the stranger account -> 204",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_s}}"
+          }
+        ],
+        "url": "{{base}}/me",
+        "description": "Expect HTTP 204."
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "run",
+      "value": "r1"
+    },
+    {
+      "key": "email_owner",
+      "value": "p6-owner-{{run}}@example.com"
+    },
+    {
+      "key": "email_stranger",
+      "value": "p6-stranger-{{run}}@example.com"
+    }
+  ]
+}

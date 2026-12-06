@@ -16,6 +16,7 @@ from app.models import Trip, Vehicle
 from app.services.alerts.explain import explain
 from app.services.alerts.lifecycle import NOTIFY_KINDS, queue_notifications, reconcile
 from app.services.alerts.rules import desired_alerts
+from app.services.alerts.weekly import ensure_scheduled
 
 log = logging.getLogger("app.jobs.alerts_evaluate")
 NAME = "alerts.evaluate"
@@ -34,6 +35,7 @@ async def evaluate_alerts(payload: dict, session: AsyncSession) -> None:
             if c.kind in NOTIFY_KINDS and c.alert.rule in ("health_anomaly", "maintenance"):
                 await explain(session, c.alert)
         queued = await queue_notifications(session, changes)
+        await ensure_scheduled(session)  # next Monday's weekly report, queued once
         log.info("alerts evaluated", extra={
             "trip_id": str(trip_id), "changes": [(c.alert.subject, c.kind) for c in changes],
             "notifications": queued})  # fmt: skip

@@ -1,0 +1,28 @@
+# What the mechanic fixed: the structured choices for repair feedback (Phase 6). These are
+# the labels Layer 5 (time-to-failure, v2) will learn from (PRD 5), so keep the keys stable.
+# SEED - validate (A9): mechanic vocabulary. Add choices freely; never rename a key.
+
+version: 1
+choices:
+  battery_replaced: "Battery replaced"
+  battery_terminals: "Battery terminals cleaned or tightened"
+  alternator: "Alternator repaired or replaced"
+  drive_belt: "Drive belt replaced"
+  coolant_topped_up: "Coolant topped up"
+  coolant_leak: "Coolant leak repaired (hose, radiator, water pump)"
+  thermostat: "Thermostat replaced"
+  cooling_fan: "Cooling fan repaired or replaced"
+  vacuum_leak: "Vacuum or intake leak fixed"
+  maf_cleaned: "Air-flow (MAF) sensor cleaned or replaced"
+  fuel_filter: "Fuel filter replaced"
+  fuel_pump: "Fuel pump repaired or replaced"
+  injectors: "Injectors cleaned or replaced"
+  spark_plugs: "Spark plugs replaced"
+  ignition_coil: "Ignition coil replaced"
+  o2_sensor: "Oxygen (O2) sensor replaced"
+  catalyst: "Catalytic converter replaced"
+  oil_service: "Oil and filter changed"
+  brakes: "Brake pads or discs replaced"
+  codes_cleared_only: "Codes cleared, nothing replaced"
+  nothing_found: "Mechanic found nothing wrong"
+  other: "Something else (see notes)"

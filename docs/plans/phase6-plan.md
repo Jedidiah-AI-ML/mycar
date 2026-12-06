@@ -208,7 +208,24 @@ Not in Phase 6:
 - the weekly report is complete for a car with no alerts and one with several;
 - the Restfox list passes locally.
 
-### Step 6: End to end + live
+✅ **Done 2026-12-06:** 32 new tests in `tests/test_alerts_api.py`; Restfox **27/27** locally (Phase 4's 19/19 and Phase 5's 20/20 still pass).
+- **Weekly report (`services/alerts/weekly.py`, the job `weekly.reports`):**
+  - runs Monday 07:00 Lagos for the Monday-to-Monday just ended;
+  - holds the score and its change, km and trips, alerts raised, resolved and open, services due within 30 days, and one tip;
+  - the tip comes from the LLM (`weekly_tip.v1`, grounded in the week's facts) or else the curated list (`config/alerts/tips.yaml`, SEED A8);
+  - stored as an insight, one per car per week, and emailed only to people who chose it;
+  - **no cron:** `alerts.evaluate` queues next Monday's job once (a dedupe key), so a quiet fleet queues nothing (ADR-008).
+- **Alerts API (`api/alerts.py`):**
+  - **list and detail** carry each alert's explanation (fault codes: Phase 4's), with the score and its deductions; detail adds the history and repair feedback;
+  - **acknowledge:** viewer and above;
+  - **resolve:** manager and above, with repair feedback. Choices come from `config/alerts/repairs.yaml` (SEED A9) and are validated; "repaired" closes the alert at once; resolving twice is a 409;
+  - **also:** `/score`, `/reports/weekly` and `/alert-repair-choices`.
+- **`/me` (`api/notify.py`):**
+  - the VAPID public key (and whether push is on);
+  - push subscriptions: saving the same endpoint updates it, and a browser that changes hands moves to the new user;
+  - notification preferences, with the Q5 defaults.
+- **Bug found by the tests:** after a commit, an alert's `updated_at` comes from the database, so acknowledge and resolve now reload the alert before answering.
+: End to end + live
 `scripts/phase6_gate.py`:
 - **A slow fault:** a simulated car with a failing alternator → health anomaly → **Service soon alert** → explanation → push captured by the local fake push service, and an email in the fake mailbox.
 - **A critical:** a car overheats → critical packet → **Stop safely alert pushed in under 30 s**.
