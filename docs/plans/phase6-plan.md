@@ -179,6 +179,21 @@ Not in Phase 6:
 - preferences are respected;
 - every attempt is logged.
 
+✅ **Done 2026-12-06:** 11 new tests in `tests/test_notify.py`, against a fake push service and a fake mailbox (no network).
+- **Push:** `services/notify/push.py` uses `pywebpush` (VAPID), with `notify.vapid` to make a key pair. The payload carries no personal data, and a 404 / 410 removes the subscription.
+- **Email:** `services/notify/email.py` sends through Gmail SMTP with an app password (Q1), behind one function, so changing provider is a settings change. Emails name the car by its nickname, never the VIN.
+- **Policy (`services/notify.dispatch`)**, for each person with current access (Q2):
+  - **push** at or above their tier (default Service soon), not in their quiet hours (default 22:00–07:00 in their time zone), and at most 3 non-urgent pushes per car per day;
+  - **email** for Service soon and Stop safely;
+  - **Stop safely** ignores quiet hours and the cap;
+  - **an empty setting** turns its channel off: logged as skipped, never an error;
+  - **every attempt** is a `notifications` row.
+- **Safety:** tests force both channels off (`conftest`), so a real Gmail password in `.env` can never send from a test.
+- **Two fixes along the way:**
+  - `tzdata` is now a dependency (Windows and the slim image have no time-zone database; unknown zones fall back to WAT);
+  - notification rows are stamped with dispatch's clock, the same one the daily cap counts with.
+- **Compliance:** `docs/compliance/notifications-processing.md` (Gmail and the push services as processors; what each message contains).
+
 ### Step 5: Weekly report and the API
 | File | Purpose |
 |---|---|

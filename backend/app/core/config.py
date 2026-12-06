@@ -73,6 +73,19 @@ class Settings(BaseSettings):
     llm_monthly_budget_usd: float = 2.0  # SEED - validate (D5): past it, no live calls
     llm_timeout_s: float = 30.0
 
+    # --- Notifications (Phase 6, ADR-017). An empty setting turns that channel off: the
+    # attempt is logged as skipped, never an error. Tests force both off (conftest). ---
+    vapid_public_key: str = ""  # base64url, given to browsers when they subscribe
+    vapid_private_key: SecretStr = SecretStr("")  # base64url; make a pair: notify.vapid
+    vapid_subject: str = ""  # mailto:you@example.com (push services may contact you)
+    smtp_host: str = "smtp.gmail.com"  # decision Q1: Gmail SMTP with an app password
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: SecretStr = SecretStr("")  # a Gmail *app password*, never the real one
+    email_from: str = ""  # usually the same Gmail address
+    app_base_url: str = "http://localhost:3000"  # links in emails (the web app, Phase 7)
+    notify_timeout_s: float = 10.0
+
     # --- Privacy ---  # SEED - validate (S3): NDPA sets no fixed purge period
     account_purge_days: int = 30
 

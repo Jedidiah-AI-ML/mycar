@@ -37,3 +37,10 @@ rules:
 lifecycle:                      # A4
   reopen_cooldown_days: 7       # a resolved alert for the same subject stays quiet this long
   deescalate_after_trips: 5     # a lower tier must hold this long before the alert drops
+
+notify:                         # A5, decision Q5. Per-user preferences can narrow these.
+  urgent: stop_safely           # always pushed and emailed, even in quiet hours or past the cap
+  email_tiers: [service_soon, stop_safely]
+  push_cap_per_day: 3           # non-urgent pushes per person per car per (local) day
+  # Defaults for a user with no saved preferences (also the table's defaults):
+  #   push on, email on, push from Service soon up, quiet 22:00-07:00, weekly email off.
