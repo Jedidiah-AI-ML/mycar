@@ -124,7 +124,7 @@ def _log(session, alert, user, channel, status, reason=None, *, now: datetime) -
                              reason=reason, ts=now))  # fmt: skip
 
 
-async def _push_to(session, alert, user, payload) -> str:
+async def push_to(session, alert, user, payload) -> str:
     subs = (await session.scalars(select(PushSubscription).where(
         PushSubscription.user_id == user.id))).all()  # fmt: skip
     if not subs:
@@ -169,7 +169,7 @@ async def dispatch(session, alert: Alert, kind: str, *, now: datetime | None = N
         elif not push.configured():
             _log(session, alert, user, "push", "skipped", "web push not configured", now=now)
         else:
-            res = await _push_to(session, alert, user, payload)
+            res = await push_to(session, alert, user, payload)
             status, _, reason = res.partition(":")
             _log(session, alert, user, "push", status, reason or None, now=now)
             sent += status == "sent"

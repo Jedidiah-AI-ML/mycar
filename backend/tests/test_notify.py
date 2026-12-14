@@ -244,3 +244,23 @@ def test_smtp_port_picks_tls_mode_and_strips_app_password_spaces(monkeypatch, po
     assert calls[0] == ("ssl" if implicit_tls else "plain", port)
     assert ("starttls" in calls) is not implicit_tls
     assert ("login", "abcdefghijklmnop") in calls and calls[-1] == "sent"
+
+
+async def test_test_notification_reaches_only_the_caller_once_a_minute(client, fakes):
+    from app.api import notify as notify_api
+
+    notify_api._last_test.clear()
+    reg = {"email": "tester@example.com", "password": "pass-1234-abcd", "display_name": "t",
+           "consents": ["service_processing"]}  # fmt: skip
+    assert (await client.post("/auth/register", json=reg)).status_code == 201
+    tok = (await client.post("/auth/login", json=reg)).json()["access_token"]
+    h = {"Authorization": f"Bearer {tok}"}
+    sub = {"endpoint": "https://push.example/tester", "keys": {"p256dh": "k" * 20, "auth": "a" * 8}}
+    assert (await client.post("/me/push-subscriptions", json=sub, headers=h)).status_code == 201
+    r = await client.post("/me/test-notification", headers=h)
+    assert r.status_code == 200 and r.json() == {"push": "sent", "email": "sent"}
+    assert [p[0] for p in fakes.pushes] == ["https://push.example/tester"]
+    assert [m[0] for m in fakes.emails] == ["tester@example.com"]
+    assert fakes.pushes[0][1]["title"] == "AutoCare test"
+    assert (await client.post("/me/test-notification", headers=h)).status_code == 429
+    assert (await client.post("/me/test-notification")).status_code == 401

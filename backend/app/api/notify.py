@@ -8,11 +8,15 @@ their own: no vehicle role is involved.
 - `DELETE /me/push-subscriptions`: forget one of your subscriptions.
 - `GET / PATCH /me/notification-prefs`: push and email on or off, the lowest tier that
   pushes, quiet hours, the weekly email. Missing settings are the defaults (decision Q5).
+- `POST   /me/test-notification`: a test push to each of your browsers and a test email to
+  your own address, so you can check both work (once a minute at most). Nothing is logged
+  as an alert notification.
 """
 
+import time
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert
 
@@ -26,7 +30,7 @@ from app.schemas.alerts import (
     PushUnsubscribeIn,
     VapidKeyOut,
 )
-from app.services.notify import DEFAULT_PREFS, push
+from app.services.notify import DEFAULT_PREFS, email, push, push_to
 
 router = APIRouter(prefix="/me", tags=["notifications"])
 
@@ -87,3 +91,30 @@ async def update_prefs(body: PrefsIn, user: CurrentUser, session: SessionDep):
         setattr(p, k, v)
     await session.commit()
     return _out(await session.get(NotificationPrefs, user.id))
+
+
+TEST_PUSH = {"title": "AutoCare test", "body": "Push notifications work on this browser.",
+             "url": "/"}  # fmt: skip
+_last_test: dict = {}  # user id -> monotonic time; one instance on Railway, so memory is enough
+
+
+@router.post("/test-notification")
+async def test_notification(user: CurrentUser, session: SessionDep):
+    now = time.monotonic()
+    if now - _last_test.get(user.id, -1e9) < 60:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "One test a minute.")
+    _last_test[user.id] = now
+    result = {"push": "skipped:push not configured", "email": "skipped:email not configured"}
+    if push.configured():
+        result["push"] = await push_to(session, None, user, TEST_PUSH)
+        await session.commit()  # last_ok_at, and gone subscriptions removed
+    if email.configured():
+        try:
+            await email.send(user.email, "AutoCare test email",
+                             "This is a test from AutoCare. If you can read it, email "
+                             "notifications work.\n\nYou asked for it from your notification "
+                             "settings.")  # fmt: skip
+            result["email"] = "sent"
+        except Exception as e:  # noqa: BLE001 - report, don't crash: it's a test
+            result["email"] = f"failed:{type(e).__name__}"
+    return result
