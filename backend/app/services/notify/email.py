@@ -23,10 +23,16 @@ def send_raw(to: str, subject: str, text: str) -> None:
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = s.email_from, to, subject
     msg.set_content(text)
-    with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=s.notify_timeout_s) as smtp:
-        if s.smtp_starttls:
-            smtp.starttls(context=ssl.create_default_context())
-        smtp.login(s.smtp_user, s.smtp_password.get_secret_value())
+    tls = ssl.create_default_context()
+    if s.smtp_port == 465:  # implicit TLS: some networks block 587 but allow 465
+        client = smtplib.SMTP_SSL(s.smtp_host, s.smtp_port, timeout=s.notify_timeout_s, context=tls)
+    else:
+        client = smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=s.notify_timeout_s)
+    with client as smtp:
+        if s.smtp_port != 465 and s.smtp_starttls:
+            smtp.starttls(context=tls)
+        # Google shows app passwords as "abcd efgh ijkl mnop"; the spaces aren't part of it.
+        smtp.login(s.smtp_user, s.smtp_password.get_secret_value().replace(" ", ""))
         smtp.send_message(msg)
 
 

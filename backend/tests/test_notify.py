@@ -209,3 +209,38 @@ def test_quiet_hours_across_midnight():
     assert notify.in_quiet_hours(time(23, 30), *q) and notify.in_quiet_hours(time(6, 59), *q)
     assert not notify.in_quiet_hours(time(7, 0), *q) and not notify.in_quiet_hours(time(12), *q)
     assert not notify.in_quiet_hours(time(3), time(0), time(0))  # start == end: none
+
+
+@pytest.mark.parametrize(("port", "implicit_tls"), [(465, True), (587, False)])
+def test_smtp_port_picks_tls_mode_and_strips_app_password_spaces(monkeypatch, port, implicit_tls):
+    calls = []
+
+    class FakeSMTP:
+        def __init__(self, host, p, timeout=None, context=None):
+            calls.append(("ssl" if context is not None else "plain", p))
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def starttls(self, context=None):
+            calls.append("starttls")
+
+        def login(self, user, password):
+            calls.append(("login", password))
+
+        def send_message(self, msg):
+            calls.append("sent")
+
+    s = get_settings()
+    monkeypatch.setattr(s, "smtp_port", port)
+    monkeypatch.setattr(s, "smtp_starttls", True)
+    monkeypatch.setattr(s, "smtp_password", SecretStr("abcd efgh ijkl mnop"))
+    monkeypatch.setattr(email.smtplib, "SMTP_SSL", FakeSMTP)
+    monkeypatch.setattr(email.smtplib, "SMTP", FakeSMTP)
+    email.send_raw("owner@example.com", "subject", "body")
+    assert calls[0] == ("ssl" if implicit_tls else "plain", port)
+    assert ("starttls" in calls) is not implicit_tls
+    assert ("login", "abcdefghijklmnop") in calls and calls[-1] == "sent"
