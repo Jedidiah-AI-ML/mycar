@@ -24,7 +24,8 @@ def send_raw(to: str, subject: str, text: str) -> None:
     msg["From"], msg["To"], msg["Subject"] = s.email_from, to, subject
     msg.set_content(text)
     with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=s.notify_timeout_s) as smtp:
-        smtp.starttls(context=ssl.create_default_context())
+        if s.smtp_starttls:
+            smtp.starttls(context=ssl.create_default_context())
         smtp.login(s.smtp_user, s.smtp_password.get_secret_value())
         smtp.send_message(msg)
 

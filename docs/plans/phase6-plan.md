@@ -225,7 +225,8 @@ Not in Phase 6:
   - push subscriptions: saving the same endpoint updates it, and a browser that changes hands moves to the new user;
   - notification preferences, with the Q5 defaults.
 - **Bug found by the tests:** after a commit, an alert's `updated_at` comes from the database, so acknowledge and resolve now reload the alert before answering.
-: End to end + live
+
+### Step 6: End to end + live
 `scripts/phase6_gate.py`:
 - **A slow fault:** a simulated car with a failing alternator → health anomaly → **Service soon alert** → explanation → push captured by the local fake push service, and an email in the fake mailbox.
 - **A critical:** a car overheats → critical packet → **Stop safely alert pushed in under 30 s**.
@@ -238,6 +239,17 @@ Then deploy, and live:
 - a real push arrives in Wisdom's browser through a minimal local test page (Q6).
 
 **Gate:** the report shows each alert's tier, latency and explanation; the live email and push arrive.
+
+✅ **Local part done 2026-12-14:** `ml/reports/phase6_gate.md` **PASSED, 11 of 11** (3 Corollas over 35 days, LLM off).
+- **How it was tested without Google or Gmail:** `scripts/fake_notify.py` runs a fake push service that decrypts the real VAPID-signed, encrypted pushes as a browser would, and a minimal fake SMTP server. The new setting `SMTP_STARTTLS` (default on) is turned off only for the fake server.
+- **Alternator:** a Service soon alert on charging voltage at idle, one push and an email with a readable explanation.
+- **Coolant:**
+  - the device sent 9 critical packets;
+  - **Stop safely pushed 0.15 s after the packet** (30 s required);
+  - the email carried the fixed safety wording.
+- **Clean car:** no push (Watch and Info alerts only, which stay in the app).
+- **Privacy:** no personal data in any of the 6 pushes, and no VIN in any of the 6 emails. No dead jobs.
+- **Live part:** still to do (settings on Railway, Restfox live, a real email and a real push).
 
 ## Phase 6 schema (migration 0008)
 

@@ -80,6 +80,7 @@ class Settings(BaseSettings):
     vapid_subject: str = ""  # mailto:you@example.com (push services may contact you)
     smtp_host: str = "smtp.gmail.com"  # decision Q1: Gmail SMTP with an app password
     smtp_port: int = 587
+    smtp_starttls: bool = True  # Gmail needs it; only the local gate's fake server turns it off
     smtp_user: str = ""
     smtp_password: SecretStr = SecretStr("")  # a Gmail *app password*, never the real one
     email_from: str = ""  # usually the same Gmail address
