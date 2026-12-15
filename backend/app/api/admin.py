@@ -1,7 +1,7 @@
 """Admin-only endpoints. `is_admin` is set by hand in the database, never via the API."""
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -9,12 +9,19 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select, tuple_
 
 from app.api.deps import CurrentUser, SessionDep
+from app.core.config import get_settings
 from app.jobs.queue import enqueue
 from app.models import (
+    Device,
+    DeviceAssignment,
     DeviceBatch,
+    DeviceCommand,
+    DeviceCommandStatus,
     DtcEvent,
     Job,
     JobStatus,
+    LlmCall,
+    Notification,
     Trip,
     User,
     Vehicle,
@@ -115,3 +122,63 @@ async def telemetry_stats(vehicle_id: uuid.UUID, admin: AdminUser, session: Sess
         vehicle_id=vehicle_id, readings=total, duplicate_readings=total - distinct,
         positions=n_pos, batches=n_batches, trips=trips, dtc_codes=sorted(codes),
     )  # fmt: skip
+
+
+# ---------------------------------------------------------------- overview (Phase 7, Q6)
+
+
+class DeviceRow(BaseModel):
+    device_id: str
+    vehicle_id: uuid.UUID | None
+    last_seen_at: datetime | None
+    batches_24h: int
+    data_used_this_month_bytes: int
+    commands_failed_30d: int
+
+
+class AdminOverview(BaseModel):
+    llm_month_usd: float
+    llm_budget_usd: float
+    llm_calls_month: int
+    notifications_month: dict[str, dict[str, int]]  # channel -> status -> count
+    dead_jobs: int
+    devices: list[DeviceRow]
+
+
+@router.get("/overview", response_model=AdminOverview)
+async def overview(admin: AdminUser, session: SessionDep) -> AdminOverview:
+    """One read-only screen for the PRD 9 costs and device dashboard."""
+    now = datetime.now(UTC)
+    month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    calls, cost = (await session.execute(
+        select(func.count(), func.coalesce(func.sum(LlmCall.cost_usd), 0))
+        .where(LlmCall.ts >= month))).one()  # fmt: skip
+    notes: dict[str, dict[str, int]] = {}
+    for channel, st, n in (await session.execute(
+            select(Notification.channel, Notification.status, func.count())
+            .where(Notification.ts >= month)
+            .group_by(Notification.channel, Notification.status))).all():  # fmt: skip
+        notes.setdefault(channel, {})[st] = n
+    dead = await session.scalar(select(func.count()).where(Job.status == JobStatus.dead))
+    devices = []
+    for d in (await session.scalars(select(Device).order_by(Device.id))).all():
+        vid = await session.scalar(
+            select(DeviceAssignment.vehicle_id).where(
+                DeviceAssignment.device_id == d.id, DeviceAssignment.unassigned_at.is_(None)
+            )
+        )
+        b24 = await session.scalar(
+            select(func.count()).where(
+                DeviceBatch.device_id == d.id, DeviceBatch.received_at >= now - timedelta(hours=24)
+            )
+        )
+        failed = await session.scalar(select(func.count()).where(
+            DeviceCommand.device_id == d.id, DeviceCommand.status == DeviceCommandStatus.failed,
+            DeviceCommand.created_at >= now - timedelta(days=30)))  # fmt: skip
+        devices.append(DeviceRow(device_id=d.id, vehicle_id=vid, last_seen_at=d.last_seen_at,
+                                 batches_24h=b24 or 0, data_used_this_month_bytes=d.bytes_month,
+                                 commands_failed_30d=failed or 0))  # fmt: skip
+    return AdminOverview(llm_month_usd=round(float(cost), 4),
+                         llm_budget_usd=get_settings().llm_monthly_budget_usd,
+                         llm_calls_month=calls, notifications_month=notes,
+                         dead_jobs=dead or 0, devices=devices)  # fmt: skip

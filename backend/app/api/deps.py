@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,7 +24,11 @@ def _unauthorised(detail: str = "Not authenticated") -> HTTPException:
     )
 
 
+READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+
 async def current_user(
+    request: Request,
     session: SessionDep,
     creds: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
 ) -> User:
@@ -37,6 +41,9 @@ async def current_user(
     user = await session.get(User, user_id)
     if user is None or user.deleted_at is not None:
         raise _unauthorised("Invalid or expired token")
+    if user.is_demo and request.method not in READ_METHODS:
+        # The public demo is read-only (ADR-019), enforced here once for every route.
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "The demo is read-only")
     return user
 
 

@@ -1,4 +1,13 @@
-"""Register, log in, refresh, log out."""
+"""Register, log in, refresh, log out.
+
+Two ways to hold the refresh token (ADR-018):
+- **JSON** (scripts, Restfox, a future mobile client): it's in the response body and sent
+  back in the request body.
+- **Web app:** requests carry `X-AutoCare-Client: web`; the refresh token is set as an
+  `httpOnly` cookie (JavaScript can't read it) and left out of the body. The custom header
+  also stops cross-site forgery: another site can't add it without a CORS preflight, which
+  the API refuses.
+"""
 
 from datetime import UTC, datetime
 
@@ -9,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import SessionDep
 from app.core import security
+from app.core.config import get_settings
 from app.models import RefreshToken, User
 from app.schemas.auth import LoginIn, RefreshIn, RegisterIn, TokenPair, UserOut
 from app.services import audit, consents
@@ -17,6 +27,39 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 _BAD_LOGIN = HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect email or password")
 _BAD_REFRESH = HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid refresh token")
+WEB_HEADER = "x-autocare-client"
+
+
+def is_web(request: Request) -> bool:
+    return request.headers.get(WEB_HEADER) == "web"
+
+
+def _set_cookie(response: Response, raw: str) -> None:
+    s = get_settings()
+    response.set_cookie(s.refresh_cookie_name, raw, max_age=s.jwt_refresh_ttl_days * 86400,
+                        path=s.refresh_cookie_path, httponly=True,
+                        secure=s.refresh_cookie_secure, samesite="lax")  # fmt: skip
+
+
+def _clear_cookie(response: Response) -> None:
+    s = get_settings()
+    response.delete_cookie(s.refresh_cookie_name, path=s.refresh_cookie_path, httponly=True,
+                           secure=s.refresh_cookie_secure, samesite="lax")  # fmt: skip
+
+
+def _deliver(pair: TokenPair, request: Request, response: Response) -> TokenPair:
+    if is_web(request):
+        _set_cookie(response, pair.refresh_token or "")
+        return pair.model_copy(update={"refresh_token": None})
+    return pair
+
+
+def _presented_token(body: RefreshIn | None, request: Request) -> str | None:
+    if body is not None and body.refresh_token:
+        return body.refresh_token
+    if is_web(request):
+        return request.cookies.get(get_settings().refresh_cookie_name)
+    return None
 
 
 async def find_user_by_email(session: AsyncSession, email: str) -> User | None:
@@ -73,22 +116,29 @@ async def register(body: RegisterIn, session: SessionDep) -> User:
 
 
 @router.post("/login", response_model=TokenPair)
-async def login(body: LoginIn, request: Request, session: SessionDep) -> TokenPair:
+async def login(
+    body: LoginIn, request: Request, response: Response, session: SessionDep
+) -> TokenPair:
     user = await find_user_by_email(session, body.email)
     if not security.verify_password(body.password, user.password_hash if user else None):
         raise _BAD_LOGIN
     assert user is not None
     pair, _ = await _issue_tokens(session, user, request)
     await session.commit()
-    return pair
+    return _deliver(pair, request, response)
 
 
 @router.post("/refresh", response_model=TokenPair)
-async def refresh(body: RefreshIn, request: Request, session: SessionDep) -> TokenPair:
+async def refresh(
+    request: Request, response: Response, session: SessionDep, body: RefreshIn | None = None
+) -> TokenPair:
+    token = _presented_token(body, request)
+    if not token:
+        raise _BAD_REFRESH
     # FOR UPDATE: two simultaneous refreshes with the same token can't both succeed.
     row = await session.scalar(
         select(RefreshToken)
-        .where(RefreshToken.token_hash == security.hash_refresh_token(body.refresh_token))
+        .where(RefreshToken.token_hash == security.hash_refresh_token(token))
         .with_for_update()
     )
     if row is None:
@@ -114,19 +164,24 @@ async def refresh(body: RefreshIn, request: Request, session: SessionDep) -> Tok
     row.revoked_at = now
     row.replaced_by = new_row.id
     await session.commit()
-    return pair
+    return _deliver(pair, request, response)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-async def logout(body: RefreshIn, session: SessionDep) -> Response:
+async def logout(request: Request, session: SessionDep, body: RefreshIn | None = None) -> Response:
     """Revokes the given refresh token. Always 204, so it reveals nothing about the token."""
-    await session.execute(
-        update(RefreshToken)
-        .where(
-            RefreshToken.token_hash == security.hash_refresh_token(body.refresh_token),
-            RefreshToken.revoked_at.is_(None),
+    token = _presented_token(body, request)
+    if token:
+        await session.execute(
+            update(RefreshToken)
+            .where(
+                RefreshToken.token_hash == security.hash_refresh_token(token),
+                RefreshToken.revoked_at.is_(None),
+            )
+            .values(revoked_at=datetime.now(UTC))
         )
-        .values(revoked_at=datetime.now(UTC))
-    )
-    await session.commit()
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+        await session.commit()
+    out = Response(status_code=status.HTTP_204_NO_CONTENT)
+    if is_web(request):
+        _clear_cookie(out)
+    return out

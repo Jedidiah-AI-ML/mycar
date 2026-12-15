@@ -162,9 +162,9 @@ async def test_open_trip_still_receiving_data_stays_open(client, session, at):  
         await post(client, rig, d)
     await assemble(session)
     # The close check comes due, but a batch arrived 5 min ago: not quiet long enough.
-    await session.execute(
-        update(DeviceBatch).values(received_at=DeviceBatch.received_at - text("interval '5 min'"))
-    )
+    # 5 min before the *real* now: the check compares with the real clock, and REAL_NOW was
+    # taken at import, which can be 10+ minutes earlier in a long suite run.
+    await session.execute(update(DeviceBatch).values(received_at=text("now() - interval '5 min'")))
     await session.execute(
         update(Job).where(Job.dedupe_key.like("trip.close:%")).values(run_at=text("now()"))
     )

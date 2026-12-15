@@ -21,12 +21,13 @@ class LoginIn(BaseModel):
 
 
 class RefreshIn(BaseModel):
-    refresh_token: str = Field(max_length=200)
+    # Omitted by the web app: its refresh token is in an httpOnly cookie (ADR-018).
+    refresh_token: str | None = Field(default=None, max_length=200)
 
 
 class TokenPair(BaseModel):
     access_token: str
-    refresh_token: str
+    refresh_token: str | None  # None for the web app: it went into an httpOnly cookie
     token_type: str = "bearer"  # noqa: S105 - OAuth2 token type, not a secret
     expires_in: int  # seconds until the access token expires
 

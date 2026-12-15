@@ -85,6 +85,22 @@ Phone / desktop browser
 - pytest: cookie refresh and rotation; the role matrix for scan, fleet and live; the demo guard (every write route returns 403 for a demo user, checked by walking the route table); scan flow with the simulator's command reply; invite expiry and single use.
 - Restfox `phase7_requests.py` passes locally and live.
 
+✅ **Done locally 2026-12-15** (live run after deploy):
+- **New tests (20):**
+  - `test_auth_cookie.py` (5): the cookie is httpOnly, Secure, Lax, on `/api/auth`, 30 days; it rotates; reuse ends every session; it's ignored without the web header; JSON mode is unchanged.
+  - `test_demo.py` (3): the session works logged out and is rate-limited; **every write route in the OpenAPI document returns 403 for the demo account** (walked automatically, so a new route can't slip past).
+  - `test_live.py` (5): live values only inside the 2-minute window; the tiles combine thresholds with open alerts (a 14.1 V charging tile with an open Service-soon alert is never "Normal").
+  - `test_scan.py` (3): roles, one scan at a time, the report (codes with meanings, readiness, codes recently cleared, battery, Mode 06), unsupported and incapable devices.
+  - `test_web_api.py` (4): the invite lifecycle (single use, expiry, cancel, already shared), the fleet sorted by urgency, the admin overview hidden from non-admins.
+  - `test_migrations.py` updated: it now expects 35 tables.
+- **Restfox Phase 7 list: 27/27 locally.**
+- **Built as planned, with these specifics:**
+  - The scan report is computed when read, from data the pipeline already stores (no new table).
+  - Invite tokens are hashed like refresh tokens, and accepting locks the invite row, so two people can't both use one link.
+  - Migration `0009_invites` reuses the `vehicle_role` enum, and a CHECK forbids owner invites.
+- **Gap, for step 4:** the admin overview counts failed device *commands* per device, but rejected uploads aren't stored anywhere yet, so there's no "upload failures" count. It's flagged for when the admin screen is built.
+- **ADR-018 written** (web login).
+
 ### Step 2: Web app skeleton, auth and onboarding
 
 | Path | Purpose |

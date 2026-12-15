@@ -49,6 +49,14 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_access_ttl_minutes: int = 30
     jwt_refresh_ttl_days: int = 30
+    # Web app (Phase 7, ADR-018): the refresh token rides in an httpOnly cookie on the web
+    # app's own origin (Vercel rewrites /api/* here), so the path is as the browser sees it.
+    refresh_cookie_name: str = "ac_refresh"
+    refresh_cookie_path: str = "/api/auth"
+    refresh_cookie_secure: bool = True  # browsers accept Secure cookies on http://localhost too
+    # Public demo (Phase 7, ADR-019): the read-only account behind "Try the demo".
+    demo_email: str = "demo@autocare.example"
+    demo_sessions_per_minute: int = 30  # per client IP
 
     # --- Devices ---
     device_online_s: int = 300  # SEED - validate (P9): "online" = seen within 5 min

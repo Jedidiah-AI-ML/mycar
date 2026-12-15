@@ -26,7 +26,7 @@ async def test_upgrade_downgrade_upgrade():
     await run_alembic(command.downgrade, "base")
     assert await _table_count() == 0
     await run_alembic(command.upgrade, "head")
-    assert await _table_count() == 34  # 7 core + 10 P2 + 5 P3 + 3 P4 + 3 P5 + 6 P6
+    assert await _table_count() == 35  # 7 core + 10 P2 + 5 P3 + 3 P4 + 3 P5 + 6 P6 + 1 P7
 
 
 async def test_models_match_migrations():

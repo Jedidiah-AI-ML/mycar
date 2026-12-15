@@ -1,0 +1,33 @@
+# Live status and the plain-word status tiles (Phase 7 step 1, PRD 6.6).
+# Thresholds are SEED - validate (W1, W2): automotive judgement, to be checked by Wisdom.
+# A tile is never "Normal" while one of its indicators has an open Watch-or-worse alert.
+
+live:
+  window_s: 120   # SEED - validate (W2): a reading newer than this means "driving now"
+  poll_s: 5       # SEED - validate (W2): the web app re-asks this often while driving
+  signals: [speed, rpm, coolant, batt_v]
+
+tiles:
+  engine_temp:
+    label: Engine temperature
+    signal: coolant        # the latest reading
+    above: 105             # SEED - validate (W1): degC; "High" at or above this
+    words: {ok: Normal, bad: High}
+    indicators: [coolant_idle_peak_c, overheat_s, coolant_10min_c, warmup_s]
+    critical: [coolant_high]
+  battery:
+    label: Battery
+    indicator: batt_rest_v # resting voltage before a start (Phase 5)
+    below: 12.2            # SEED - validate (W1): V; "Low" below this
+    words: {ok: Normal, bad: Low}
+    indicators: [batt_rest_v, batt_crank_min_v]
+    critical: [voltage_collapse]
+  charging:
+    label: Charging
+    indicator: charging_v_idle
+    below: 13.2            # SEED - validate (W1): V at warm idle; "Low" below this
+    words: {ok: Normal, bad: Low}
+    indicators: [charging_v_idle]
+    critical: []
+  fault_codes:
+    label: Fault codes     # from the open stored / pending / permanent codes

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, ForeignKey, Identity, Index, String, func, text
+from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Identity, Index, String, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -56,3 +56,31 @@ class AuditEvent(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     __table_args__ = (Index("ix_audit_events_subject", "subject_type", "subject_id"),)
+
+
+class VehicleInvite(Base):
+    """An invite link to share a car (Phase 7, decision Q5): single use, expires.
+
+    The link carries a random token; only its SHA-256 is stored, so a database leak can't be
+    used to accept invites. Anyone holding the link can accept it while it's valid, so the
+    owner sends it only to the person meant to have it (WhatsApp, in person, ...).
+    """
+
+    __tablename__ = "vehicle_invites"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
+    vehicle_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("vehicles.id", ondelete="CASCADE"), index=True
+    )
+    role: Mapped[VehicleRole] = mapped_column(pg_enum(VehicleRole, "vehicle_role"))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    expires_at: Mapped[datetime]
+    used_at: Mapped[datetime | None]
+    used_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    revoked_at: Mapped[datetime | None]
+
+    __table_args__ = (CheckConstraint("role <> 'owner'", name="not_owner"),)

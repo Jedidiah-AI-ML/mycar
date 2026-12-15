@@ -1,6 +1,6 @@
 """Importing this package registers every model on `Base.metadata` (Alembic relies on it)."""
 
-from app.models.access import AuditEvent, VehicleAccess
+from app.models.access import AuditEvent, VehicleAccess, VehicleInvite
 from app.models.alerts import (
     Alert,
     AlertEvent,
@@ -75,6 +75,7 @@ __all__ = [
     "User",
     "Vehicle",
     "VehicleAccess",
+    "VehicleInvite",
     "VehicleRole",
     "VinSource",
     "positions",
