@@ -78,6 +78,7 @@ Phone / desktop browser
 | `app/api/scan.py` | `POST /vehicles/{id}/health-scans` (manager+; one at a time; 409 if the device lacks `remote_commands`) queues a `health_scan` device command. `GET .../health-scans/{id}` gives the status (queued / sent / done / failed / unsupported) and, once done, the report: codes (stored, pending, permanent), readiness monitors, codes-recently-cleared, a battery/charging snapshot and a Mode 06 summary, built from the data the scan produced. |
 | `app/api/fleet.py` | `GET /fleet`: every car the user can see, with score, band, worst open tier, open alert count, device online and last trip, **sorted by urgency** (Stop safely first, then score). |
 | `app/api/demo.py` + `app/api/deps.py` | `POST /demo/session` (no login; rate-limited) returns a short-lived token for the demo user. A **read-only guard**: any write by an `is_demo` user is a 403, enforced centrally in the auth dependency, not per route. |
+| `app/api/admin.py` | `GET /admin/overview` (admin only, Q6): LLM spend this month against the $2 cap, notifications sent and failed by channel, and per device: last seen, batches per hour, failures, data used. Read-only, from existing tables. |
 | `app/api/invites.py` + migration `0009_invites` | *If Q5 is approved:* the owner creates an invite link (role, 7-day expiry, single use) and shares it however they like (WhatsApp, etc.). The recipient signs up or logs in and accepts. Audited like other access changes. |
 
 **Gate:**
@@ -124,6 +125,7 @@ Phone / desktop browser
 | **Notifications** | Turn on push for this device (subscribe), preferences (tiers, quiet hours, weekly email), "send me a test"; the PRD 5 limitation stated plainly ("urgent alerts reach a driver only if they installed the app with notifications on") |
 | **Sharing** | Who has access (manager+), invite (Q5), change role, remove, leave |
 | **Account** | Consents (revocable), export my data, delete my account |
+| **Admin** (admins only, Q6) | One read-only screen from `/admin/overview` |
 
 **Gate:**
 - Playwright: resolve with feedback; the viewer and manager role differences are visible in the UI; a scan on a simulated car completes.
