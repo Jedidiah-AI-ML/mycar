@@ -1,7 +1,7 @@
-# Phase 6 plan: Layer 4 narrative and alerts (APPROVED 2026-12-05)
+# Phase 6 plan: Layer 4 narrative and alerts (APPROVED 2026-12-05, DONE 2026-12-15)
 
 **Decisions (Wisdom, 2026-12-05):** all seven open questions approved as recommended:
-- **Q1:** email through Gmail SMTP with an app password, behind a small interface
+- **Q1:** email through Gmail SMTP with an app password, behind a small interface (**changed 2026-12-15 to Resend**, Wisdom's call: see the live result under step 6 and ADR-017's amendment)
 - **Q2:** everyone with access to the car is notified (owner, managers, viewers), each able to turn things off
 - **Q3:** pending fault codes capped at Watch unless the code is stop-safely
 - **Q4:** LLM explanations for health and maintenance alerts, and the weekly tip, on (cached, grounded, $2 cap, template fallback)
@@ -249,7 +249,17 @@ Then deploy, and live:
   - the email carried the fixed safety wording.
 - **Clean car:** no push (Watch and Info alerts only, which stay in the app).
 - **Privacy:** no personal data in any of the 6 pushes, and no VIN in any of the 6 emails. No dead jobs.
-- **Live part:** still to do (settings on Railway, Restfox live, a real email and a real push).
+
+✅ **Live part done 2026-12-15:** Phase 6's exit gate is met.
+- **Restfox phase 6 live: 27/27** against Railway.
+- **A real push arrived** in Wisdom's Chrome on Windows through Google's push service (FCM), sent by the live API over VAPID. The test page is `tools/push-test/`, served on `localhost:3005`.
+- **A real email arrived** in Wisdom's Gmail inbox, sent through Resend. The page showed `Push: sent | Email: sent`.
+- **Changes the live test forced:**
+  - **Gmail SMTP never worked live.** Gmail rejected the app password (535) even after a fresh one; SMTP ports 587 and 25 are blocked on Wisdom's network, and Railway may block SMTP too. Email now goes through **Resend's HTTPS API** (`EMAIL_PROVIDER=auto`); Gmail SMTP stays as a fallback, now with port 465 and app-password spaces stripped. ADR-017 was amended. No new bill: Resend's free tier.
+  - **Until a domain is verified in Resend, email reaches only Wisdom's own address.** Verify one before other users get email (ADR-017, compliance note).
+  - `POST /me/test-notification` sends a test push and email to the caller, at most once a minute; the web app's settings page can reuse it.
+  - `python -m app.set_password <email>` sets a password from the command line and signs out other sessions; there's no reset email yet. Wisdom reset the admin account's password with it.
+  - CORS on Railway now also allows `http://localhost:3005`; remove it once the web app exists.
 
 ## Phase 6 schema (migration 0008)
 
