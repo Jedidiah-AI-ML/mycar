@@ -25,8 +25,10 @@ tab's memory only.</p>
 <input id="api" value="https://mycar-api-production.up.railway.app">
 <label for="email">AutoCare email</label>
 <input id="email" type="email" autocomplete="username">
-<label for="password">AutoCare password</label>
+<label for="password">AutoCare password (at least 10 characters; not your Google or Resend password)</label>
 <input id="password" type="password" autocomplete="current-password">
+
+<button id="register">0. No AutoCare account yet? Create one with this email and password</button>
 
 <button id="go">1. Sign in and subscribe this browser</button>
 <button id="test" disabled>2. Send me a test push and email</button>
@@ -55,6 +57,16 @@ async function api(method, path, body) {
   if (!r.ok) throw new Error(`${method} ${path}: ${r.status} ${text}`);
   return text ? JSON.parse(text) : null;
 }
+
+$("register").onclick = async () => {
+  $("log").textContent = "";
+  try {
+    const email = $("email").value;
+    await api("POST", "/auth/register", { email, password: $("password").value,
+      display_name: email.split("@")[0], consents: ["service_processing"] });
+    log("AutoCare account created. Now click 1.");
+  } catch (e) { log("Problem: " + e.message); }
+};
 
 $("go").onclick = async () => {
   $("log").textContent = "";
