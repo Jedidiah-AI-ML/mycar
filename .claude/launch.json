@@ -10,6 +10,18 @@
         "Set-Location C:\\Users\\Godswisdom\\mycar\\backend; $env:DATABASE_URL='postgresql+asyncpg://autocare:autocare@localhost:5433/autocare'; uv run uvicorn app.main:app --port 8014"
       ],
       "port": 8014
+    },
+    {
+      "name": "push-test",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "Set-Location C:\\Users\\Godswisdom\\mycar\\tools\\push-test; python -m http.server 3005 --bind localhost"
+      ],
+      "port": 3005,
+      "autoPort": false,
+      "url": "http://localhost:3005"
     }
   ]
 }

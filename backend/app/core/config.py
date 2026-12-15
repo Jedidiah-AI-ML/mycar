@@ -78,6 +78,9 @@ class Settings(BaseSettings):
     vapid_public_key: str = ""  # base64url, given to browsers when they subscribe
     vapid_private_key: SecretStr = SecretStr("")  # base64url; make a pair: notify.vapid
     vapid_subject: str = ""  # mailto:you@example.com (push services may contact you)
+    # Email provider: "auto" uses Resend when RESEND_API_KEY is set, else SMTP.
+    email_provider: Literal["auto", "resend", "smtp"] = "auto"
+    resend_api_key: SecretStr = SecretStr("")  # re_...; Resend's HTTPS API (no SMTP port needed)
     smtp_host: str = "smtp.gmail.com"  # decision Q1: Gmail SMTP with an app password
     smtp_port: int = 587
     smtp_starttls: bool = True  # Gmail needs it; only the local gate's fake server turns it off

@@ -264,3 +264,34 @@ async def test_test_notification_reaches_only_the_caller_once_a_minute(client, f
     assert fakes.pushes[0][1]["title"] == "AutoCare test"
     assert (await client.post("/me/test-notification", headers=h)).status_code == 429
     assert (await client.post("/me/test-notification")).status_code == 401
+
+
+def test_resend_is_used_when_its_key_is_set(monkeypatch):
+    sent = []
+
+    class R:
+        status_code = 200
+        text = '{"id":"x"}'
+
+    def fake_post(url, *, timeout, headers, json):
+        sent.append((url, headers["Authorization"], json))
+        return R()
+
+    s = get_settings()
+    monkeypatch.setattr(s, "email_provider", "auto")
+    monkeypatch.setattr(s, "resend_api_key", SecretStr("re_test"))
+    monkeypatch.setattr(s, "email_from", "AutoCare <onboarding@resend.dev>")
+    monkeypatch.setattr(email.httpx, "post", fake_post)
+    monkeypatch.setattr(email.smtplib, "SMTP", lambda *a, **k: pytest.fail("SMTP used"))
+    assert email.provider() == "resend" and email.configured()
+    email.send_raw("owner@example.com", "subject", "body")
+    url, auth, body = sent[0]
+    assert url == email.RESEND_URL and auth == "Bearer re_test"
+    assert body == {"from": "AutoCare <onboarding@resend.dev>", "to": ["owner@example.com"],
+                    "subject": "subject", "text": "body"}  # fmt: skip
+
+    R.status_code, R.text = 403, '{"message":"verify a domain"}'
+    with pytest.raises(RuntimeError, match="Resend 403"):
+        email.send_raw("someone@else.com", "s", "b")
+    monkeypatch.setattr(s, "resend_api_key", SecretStr(""))
+    assert email.provider() == "smtp"

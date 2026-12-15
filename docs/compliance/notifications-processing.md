@@ -7,7 +7,8 @@ record (PRD 10) and for anyone changing the notification code.
 
 | Service | Role | What it gets |
 |---|---|---|
-| **Google (Gmail SMTP)** | Sends email for AutoCare (decision Q1) | The recipient's email address, and the email's subject and text |
+| **Resend** (US) | Sends email for AutoCare (changed from Gmail on 2026-12-15; ADR-017) | The recipient's email address, and the email's subject and text |
+| **Google (Gmail SMTP)**, only if `EMAIL_PROVIDER=smtp` | The fallback email sender | The same |
 | **Browser push services** (Google FCM for Chrome / Android, Mozilla for Firefox, Apple for Safari) | Deliver web pushes to the browsers that subscribed | The subscription endpoint the browser created, and an encrypted payload they can't read |
 
 ## What a push contains
@@ -44,5 +45,5 @@ It keeps no message text. It's deleted with the user's account.
 
 ## To check before launch
 
-- **Gmail** suits an MVP (about 500 emails a day), but mail comes from a personal address. For real users, move to a provider with a domain you own (Resend / Brevo); that's a settings change.
-- **Cross-border transfer:** both Google and the push services process data outside Nigeria. Record the basis alongside `llm-processing.md`.
+- **Resend needs a verified domain** before it can email anyone other than the account owner. Verify one, and set `EMAIL_FROM` to it, before inviting other users.
+- **Cross-border transfer:** Resend and the push services process data outside Nigeria. Record the basis alongside `llm-processing.md`.

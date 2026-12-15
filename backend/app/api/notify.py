@@ -116,5 +116,5 @@ async def test_notification(user: CurrentUser, session: SessionDep):
                              "settings.")  # fmt: skip
             result["email"] = "sent"
         except Exception as e:  # noqa: BLE001 - report, don't crash: it's a test
-            result["email"] = f"failed:{type(e).__name__}"
+            result["email"] = f"failed:{type(e).__name__}: {str(e)[:200]}"
     return result

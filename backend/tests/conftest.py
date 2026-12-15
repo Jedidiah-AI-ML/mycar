@@ -22,6 +22,7 @@ os.environ["LLM_API_KEY"] = ""  # never a real (paid) LLM call from tests: fakes
 # Never send a real push or email from tests, even with them set in .env (Phase 6).
 os.environ["VAPID_PRIVATE_KEY"] = ""
 os.environ["SMTP_PASSWORD"] = ""
+os.environ["RESEND_API_KEY"] = ""
 
 import asyncpg  # noqa: E402
 import httpx  # noqa: E402

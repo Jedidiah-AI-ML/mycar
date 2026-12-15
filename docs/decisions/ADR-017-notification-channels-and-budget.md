@@ -14,7 +14,7 @@ nothing.
 
 1. **Channels:**
    - **Web push** over VAPID (`pywebpush`) to every browser the person subscribed. It's free, and works when the app is closed (PRD 5: an installed PWA, Phase 7).
-   - **Email** through Gmail SMTP with an app password (Q1), behind one function, so another provider is a settings change.
+   - **Email** through **Resend's HTTPS API** (changed 2026-12-15 from Gmail SMTP, Q1), behind one function; Gmail SMTP stays as a fallback (`EMAIL_PROVIDER`). See "Amendment" below.
    - **In-app** for everything.
 2. **Who:** everyone with current access to the car: owner, managers and viewers (Q2). Each person can narrow it.
 3. **Policy by tier** (Q5, `config/alerts/rules.yaml`):
@@ -25,7 +25,7 @@ nothing.
    - **Preferences** (`notification_prefs`) can raise or lower the push tier, set quiet hours, turn either channel off, and opt into the weekly email.
 4. **No personal data in a push:** the title ("Service soon: Charging voltage at idle"), a fixed line, the alert id, the tier and a link. The app fetches the rest after login. Emails go only to the account's own address and name the car by its nickname, never the VIN.
 5. **Every attempt is logged** in `notifications`: sent, failed or skipped, and why. It feeds the cap and an admin view. An unconfigured channel is "skipped", never an error. A push subscription the service reports gone (404 / 410) is deleted.
-6. **Tests can't send:** the harness forces the VAPID private key and the SMTP password empty, so a real `.env` can never mail anyone from a test.
+6. **Tests can't send:** the harness forces the VAPID private key, the SMTP password and the Resend key empty, so a real `.env` can never mail anyone from a test.
 
 ## Why
 
@@ -36,5 +36,9 @@ nothing.
 ## Consequences
 
 - **The driver must have the app installed with notifications on.** There's no in-car buzzer in v1, and the UI must say so (PRD 5).
-- **Gmail sends from a personal address and limits volume** (~500 a day). Fine for the MVP; for real users, move to a provider with a domain you own.
+- **Resend without a domain only sends to the Resend account's own address**, from `onboarding@resend.dev`. Fine while Wisdom is the only user; **before other users get email, verify a domain in Resend** and set `EMAIL_FROM` to it. Free tier: 3,000 a month, 100 a day.
 - **Changing the VAPID key pair means every browser must subscribe again.**
+
+## Amendment (2026-12-15): Resend instead of Gmail SMTP
+
+Gmail kept rejecting the app password during the live test ("Username and Password not accepted"), and SMTP ports are often blocked: port 587 is blocked on Wisdom's network, and cloud hosts such as Railway may block outbound SMTP. Resend sends over ordinary HTTPS with an API key, so neither problem applies. It's free at this volume, so **no new bill**. Gmail SMTP stays in the code (`EMAIL_PROVIDER=smtp`, ports 587 or 465).
