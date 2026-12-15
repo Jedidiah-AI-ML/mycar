@@ -1,0 +1,195 @@
+# Phase 7 plan: Web app + demo (APPROVED 2026-12-15)
+
+**Decisions (Wisdom, 2026-12-15):** all seven open questions approved as recommended:
+- **Q1:** Next.js (App Router) + TypeScript + Tailwind; no UI kit; hand-written SVG charts.
+- **Q2:** same-origin proxy (Vercel rewrites `/api/*` to Railway); refresh token in an `httpOnly` cookie, access token in memory.
+- **Q3:** daily time-shifted replay keeps the demo current.
+- **Q4:** "Watch a drive" replays a stored trip in the demo, in the browser.
+- **Q5:** invite links (single use, 7 days), shared however the owner likes.
+- **Q6:** a small read-only admin page (LLM spend, notifications, device dashboard).
+- **Q7:** no domain for now; stay on `*.vercel.app` and `*.railway.app`.
+
+**Scope (PRD 13):** the Next.js PWA covers:
+- onboarding, device claim, the vehicle overview and live status;
+- maintenance, insights and alerts, fault codes, and the Quick Health Scan button;
+- sharing, the fleet view and repair feedback;
+- a **public demo mode** with replayed simulator data.
+
+**Exit gate (PRD 13):**
+- **usable on phone browsers on a slow network;**
+- **the demo link works logged out;**
+- **Wisdom signs off a walkthrough.**
+
+This plan turns each of those into something measurable (step 6).
+
+**Stays out of scope (PRD 12):** no mobile app, no Bluetooth or Web Bluetooth, no SMS or WhatsApp sending, no payments. There's no password-reset email until a Resend domain exists (see Q7). Until then, `python -m app.set_password` covers resets.
+
+## What already exists (Phases 1 to 6)
+
+The API covers most screens already:
+- **accounts:** auth, `/me`, consents and export;
+- **cars and devices:** vehicles, sharing (`/access`), device claim and status (online, signal, data used, capabilities);
+- **car data:** maintenance and service records, trips, fault codes, health indicators;
+- **alerts:** alerts with explanations, the score, weekly reports, notification settings and push subscriptions.
+
+The device protocol already carries a `health_scan` command, and the simulator answers it.
+
+**Missing, and built in step 1:**
+- live status and the plain-word status tiles;
+- a user-facing way to start a Quick Health Scan and read its result;
+- a fleet summary;
+- a read-only demo account;
+- a refresh-token cookie for the browser;
+- invite links (if Q5 is approved).
+
+## Architecture
+
+```
+Phone / desktop browser
+   └─ Next.js PWA (Vercel, free Hobby plan)
+        ├─ pages: static where possible, client-side data fetching (small JS)
+        ├─ service worker: web push + offline "last seen" cache
+        └─ /api/*  ──rewrite (same origin)──▶  FastAPI on Railway (unchanged API)
+                                              └─ Neon Postgres (sleeps when idle)
+```
+
+- **Same-origin API through a rewrite (Q2):** the browser only ever talks to the web app's own domain. Vercel forwards `/api/*` to Railway, so cookies are first-party and CORS isn't needed for the app at all.
+- **The access token lives in memory; the refresh token lives in an `httpOnly` cookie** that JavaScript can't read (ADR-018).
+- **Live status polls every 5 s** only while the page is visible and a trip is in progress. It stops after 10 minutes, so Neon can still sleep (ADR-008).
+
+## Techniques introduced (plain English)
+
+- **PWA + service worker:** a small script the browser keeps running for the site. It lets the app be "installed" to the home screen, receive push notifications while closed, and show the last-seen state when the network is gone.
+- **Same-origin proxy (rewrite):** the web app forwards `/api/...` calls to the backend, so the browser thinks it's one site. That lets us use a secure cookie for the login without fighting cross-site cookie rules (Safari blocks them).
+- **httpOnly refresh cookie:** the long-lived login token sits in a cookie the page's own JavaScript can't read, so a script injected into the page can't steal it. The short-lived access token stays in memory and is renewed silently.
+- **Stale-while-revalidate:** show the cached copy at once, fetch a fresh one in the background, then swap it in. On slow 3G the screen never sits blank.
+- **Playwright end-to-end tests:** a real browser, driven by a script, clicks through the app (sign up, add a car, see an alert) against a local stack. It's the web equivalent of the Restfox list.
+- **Lighthouse with throttling:** Chrome's page auditor, run with a simulated slow phone and network. It gives repeatable numbers for "usable on a slow network".
+- **Time-shifted replay (demo):** we pre-generate weeks of simulated driving once. Each day, a job feeds the next day's slice to the gateway, with timestamps moved to "today", so the demo always looks current without an always-on simulator.
+
+## Steps (dependency order, each with its gate)
+
+### Step 1: Backend for the web app
+
+| File | Purpose |
+|---|---|
+| `app/api/auth.py` | **Cookie mode:** when the request comes from the web app, `login` / `refresh` / `logout` set or clear an `httpOnly; Secure; SameSite=Lax; Path=/api/auth` refresh cookie, and `refresh` accepts it. The JSON-body mode stays for Restfox and scripts. |
+| `app/api/live.py` | `GET /vehicles/{id}/live`: latest values of a few signals (speed, RPM, coolant, battery voltage), whether a trip is in progress, last seen, and the **status tiles** ("Engine temperature: normal / high", "Battery: normal / low", "Charging: normal / low", "Fault codes: none / 2 stored") from `config/web/tiles.yaml` (SEED W1). |
+| `app/api/scan.py` | `POST /vehicles/{id}/health-scans` (manager+; one at a time; 409 if the device lacks `remote_commands`) queues a `health_scan` device command. `GET .../health-scans/{id}` gives the status (queued / sent / done / failed / unsupported) and, once done, the report: codes (stored, pending, permanent), readiness monitors, codes-recently-cleared, a battery/charging snapshot and a Mode 06 summary, built from the data the scan produced. |
+| `app/api/fleet.py` | `GET /fleet`: every car the user can see, with score, band, worst open tier, open alert count, device online and last trip, **sorted by urgency** (Stop safely first, then score). |
+| `app/api/demo.py` + `app/api/deps.py` | `POST /demo/session` (no login; rate-limited) returns a short-lived token for the demo user. A **read-only guard**: any write by an `is_demo` user is a 403, enforced centrally in the auth dependency, not per route. |
+| `app/api/invites.py` + migration `0009_invites` | *If Q5 is approved:* the owner creates an invite link (role, 7-day expiry, single use) and shares it however they like (WhatsApp, etc.). The recipient signs up or logs in and accepts. Audited like other access changes. |
+
+**Gate:**
+- pytest: cookie refresh and rotation; the role matrix for scan, fleet and live; the demo guard (every write route returns 403 for a demo user, checked by walking the route table); scan flow with the simulator's command reply; invite expiry and single use.
+- Restfox `phase7_requests.py` passes locally and live.
+
+### Step 2: Web app skeleton, auth and onboarding
+
+| Path | Purpose |
+|---|---|
+| `web/` | Next.js (App Router, TypeScript), Tailwind, **no UI kit**, **no chart library** (hand-written SVG sparklines) (Q1). |
+| `web/lib/api.ts` | Typed client generated from the API's OpenAPI document (`openapi-typescript`, dev-only), silent token refresh, retries with backoff for flaky networks. |
+| `web/app/(auth)/` | Sign up, log in, log out; **consent-first onboarding** (the three NDPA consents, separately, PRD 10). |
+| `web/public/manifest.webmanifest`, `web/app/sw.ts` | Installable PWA: icon, name, theme; service worker for push and the last-seen cache. |
+| `web/next.config.ts` | The `/api/*` rewrite to Railway; security headers. |
+
+**Gate:**
+- Vitest: the API client (refresh on 401, retry and backoff).
+- Playwright against the local stack: sign up → consents → empty garage → log out → log in.
+- The first-load JS budget is checked in CI (`next build` output, SEED W3).
+- A Vercel preview deploy works against the live API.
+
+### Step 3: Car screens
+
+| Screen | Content |
+|---|---|
+| **Garage** | The user's cars; with two or more, it becomes the fleet view, sorted by urgency (PRD 6.11) |
+| **Add a car** | Make, model, year, engine; VIN optional (the device reads it later); odometer at install; the last service per item (PRD 6.2) |
+| **Claim a device** | Device ID and claim code, typed or **scanned from the QR label** (the browser's camera barcode reader where supported, else typing). Then the device card: online, last seen, signal, data used this month |
+| **Overview** | Score and band with its deductions; status tiles; latest trip; **live status** while driving; a notice when a capability is missing ("This device can't read Mode 06, so …", PRD 7) |
+| **Maintenance** | Due in km and by date; mark a service done; service history; odometer correction |
+| **Fault codes** | Stored and pending, each with its explanation (Phase 4) |
+| **Health** | Indicators with a sparkline and a plain label ("normal for this car" / "drifting") |
+
+**Gate:** Playwright against the local stack seeded by the simulator (one car with a developing fault, one healthy). Every screen renders real data; live status updates during a simulated trip; the claim flow works end to end.
+
+### Step 4: Alerts, notifications, sharing, account
+
+| Screen | Content |
+|---|---|
+| **Alerts feed + detail** | By tier; the explanation; the history; acknowledge; **resolve with repair feedback** (the structured choices + free text, PRD 5 Layer 5) |
+| **Weekly reports** | Latest and past |
+| **Quick Health Scan** | A button (manager+), progress while the device answers (it may be asleep: "runs on the next drive"), then the report |
+| **Notifications** | Turn on push for this device (subscribe), preferences (tiers, quiet hours, weekly email), "send me a test"; the PRD 5 limitation stated plainly ("urgent alerts reach a driver only if they installed the app with notifications on") |
+| **Sharing** | Who has access (manager+), invite (Q5), change role, remove, leave |
+| **Account** | Consents (revocable), export my data, delete my account |
+
+**Gate:**
+- Playwright: resolve with feedback; the viewer and manager role differences are visible in the UI; a scan on a simulated car completes.
+- **A real push to the installed PWA** on Wisdom's phone (Android Chrome), replacing `tools/push-test/`, which is then deleted.
+
+### Step 5: Demo mode
+
+| File | Purpose |
+|---|---|
+| `simulator/autocare_sim/demo.py` | Pre-generates **8 weeks** for 3 demo cars (SEED W4): a healthy Corolla, a Camry with a **developing fault** (failing alternator: Watch → Service soon over the weeks), and an RX350 that gets a **pending code**. Stored as compressed batch files (outside the DB, committed only if small; else generated at deploy). |
+| `app/jobs/handlers/demo_replay.py` | A daily job (03:00 Lagos, self-scheduling like the weekly report; no cron, ADR-008) feeds the next day's batches through the real gateway with timestamps shifted to today. When the script runs out it loops, resetting the demo cars' history. |
+| `python -m app.demo seed` | Creates the demo user and cars and back-fills the last 14 days, so a fresh deploy has a full demo at once. |
+| `web/app/demo/` | "Try the demo" on the landing page: no sign-up. A banner says it's simulated and read-only. Write buttons are hidden or disabled. *If Q4 is approved:* "Watch a drive" replays a stored trip in the browser (speed, RPM, coolant moving), with no server process. |
+
+**Gate:**
+- pytest: replay is idempotent (running a day twice adds nothing), the time shift is right, and the loop reset works; the demo user can't write.
+- The demo link works logged out on desktop Chrome and on a phone.
+- The demo holds **only simulated data** (PRD 10).
+
+### Step 6: Slow-network pass, production deploy, walkthrough
+
+- **Performance on a slow network (SEED W3), via Lighthouse mobile with throttling on the overview, alerts and demo pages:**
+  - first-load JS ≤ 150 KB gzipped;
+  - LCP ≤ 4 s on the "Slow 3G" profile;
+  - no layout jumps.
+- **Offline:** with the network off, the overview shows the last-seen state, marked "as of 14:32".
+- **Production:**
+  - Vercel production deploy;
+  - Railway `CORS_ORIGINS` cleaned (`localhost:3005` removed);
+  - email links (`APP_BASE_URL`) point at the web app.
+- **Walkthrough:** `docs/plans/phase7-walkthrough.md`, a checklist Wisdom goes through on a phone (sign up, add a car, claim a simulated device, drive, see an alert and the push, resolve it, share, demo logged out). **Signed off by Wisdom.**
+
+**Gate:** the Lighthouse numbers and the offline check are recorded in `docs/reports/phase7_web.md`, and the walkthrough is signed off.
+
+## Expected monthly cost
+
+| Item | Estimate |
+|---|---|
+| Vercel Hobby (web) | **free** (non-commercial use; fine for an MVP and portfolio. Moving to Pro would be $20/month, only if AutoCare becomes commercial) |
+| Railway + Neon | unchanged. Live polling runs only while someone watches a driving car; the demo job wakes the DB once a day (a few CU-minutes) |
+| New dependencies (Next.js, React, Tailwind; dev-only: Playwright, Vitest, openapi-typescript) | no bill |
+| Domain (Q7, optional) | ~$10–15 a **year**, only if you choose it |
+
+**New monthly bill: none** (unless Q7 is a yes, and that one's yearly).
+
+## Open questions for Wisdom
+
+1. **Web stack:** Next.js (App Router) + TypeScript + Tailwind, no UI component kit, hand-written SVG charts *(recommended: smallest bundle for slow 3G, nothing to pay for)*, or add a kit such as shadcn/ui (more polish, more JS)?
+2. **Login in the browser:** a same-origin proxy (Vercel rewrites `/api/*` to Railway) with the refresh token in an `httpOnly` cookie *(recommended: safest, works on iPhone Safari)*, or tokens in `localStorage` (simpler, but any injected script can steal them)?
+3. **Demo freshness:** a daily replay job that moves the pre-generated weeks to "today" *(recommended: always current, one short DB wake a day)*, or a frozen snapshot whose dates go stale?
+4. **"Watch a drive" in the demo:** replay a stored trip in the browser so visitors see live status moving *(recommended: it's what impresses in a portfolio, and it costs no server)*, or skip it?
+5. **Sharing with someone who has no account:** invite links the owner sends however they like, e.g. WhatsApp *(recommended: no email needed, so it works before a Resend domain)*, or existing accounts only for now?
+6. **Admin page:** a small read-only page (LLM spend, notifications sent, device dashboard: last seen, batches per hour, failures, data used), which PRD 9 asks for *(recommended: one screen, data mostly exists)*, or leave it to Phase 9?
+7. **A domain:** stay on the free `*.vercel.app` and `*.railway.app` addresses *(recommended for now)*, or buy one (~$10–15 a year)? A domain is what lets Resend email people other than you (alerts to shared users, password-reset emails) and gives the demo a nicer link.
+
+## SEED values to validate
+
+| # | Value | Where | Why unsure |
+|---|---|---|---|
+| W1 | Status tile thresholds: coolant "high" ≥ 105 °C while driving; battery "low" < 12.2 V parked; charging "low" < 13.2 V at warm idle | `config/web/tiles.yaml` | Automotive judgement; must agree with the Phase 5 indicators and Phase 2 critical thresholds |
+| W2 | Live status: poll every 5 s while visible and driving; stop after 10 min; "online" = seen in the last 10 min | `web/` config, `tiles.yaml` | Freshness vs database wake time |
+| W3 | Performance budget: first-load JS ≤ 150 KB gz; LCP ≤ 4 s on Lighthouse "Slow 3G" | `web/` CI check | "Usable on slow 3G" made measurable |
+| W4 | Demo cars and story: healthy Corolla; Camry with a failing alternator over 8 weeks; RX350 with a pending code; 14-day back-fill | `simulator/…/demo.py` | What reads well to a visitor |
+| W5 | Fleet urgency order: worst open tier, then lowest score, then oldest last-seen | `app/api/fleet.py` | Product judgement |
+
+## New ADRs in this phase
+
+- **ADR-018: Web login through a same-origin proxy with an httpOnly refresh cookie.** Why not `localStorage`, why not cross-site cookies, and how the API keeps its JSON mode.
+- **ADR-019: Demo mode by daily time-shifted replay into a read-only account.** Why replay through the real gateway (it exercises the real pipeline), why daily rather than always-on, and how read-only is enforced centrally.
