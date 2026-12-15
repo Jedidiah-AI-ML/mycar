@@ -258,7 +258,7 @@ Then deploy, and live:
   - **Gmail SMTP never worked live.** Gmail rejected the app password (535) even after a fresh one; SMTP ports 587 and 25 are blocked on Wisdom's network, and Railway may block SMTP too. Email now goes through **Resend's HTTPS API** (`EMAIL_PROVIDER=auto`); Gmail SMTP stays as a fallback, now with port 465 and app-password spaces stripped. ADR-017 was amended. No new bill: Resend's free tier.
   - **Until a domain is verified in Resend, email reaches only Wisdom's own address.** Verify one before other users get email (ADR-017, compliance note).
   - `POST /me/test-notification` sends a test push and email to the caller, at most once a minute; the web app's settings page can reuse it.
-  - `python -m app.set_password <email>` sets a password from the command line and signs out other sessions; there's no reset email yet. Wisdom reset the admin account's password with it.
+  - `python -m app.set_password <email>` sets a password from the command line and signs out other sessions; there's no reset email yet.
   - CORS on Railway now also allows `http://localhost:3005`; remove it once the web app exists.
 
 ## Phase 6 schema (migration 0008)
