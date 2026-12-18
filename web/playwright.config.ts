@@ -6,20 +6,23 @@ import { defineConfig, devices } from "@playwright/test";
 const API_PORT = 8014;
 const WEB_PORT = 3010;
 
+// E2E_BASE_URL=https://... runs the same tests against a deployed app (no local servers).
+const REMOTE = process.env.E2E_BASE_URL;
+
 export default defineConfig({
   testDir: "tests/e2e",
-  timeout: 60_000,
   retries: 0,
-  use: { baseURL: `http://localhost:${WEB_PORT}`, trace: "retain-on-failure" },
+  timeout: REMOTE ? 180_000 : 60_000, // a sleeping Render API takes ~1 min to wake
+  use: { baseURL: REMOTE ?? `http://localhost:${WEB_PORT}`, trace: "retain-on-failure" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "phone", use: { ...devices["Pixel 7"] } },
   ],
-  webServer: [
+  webServer: REMOTE ? [] : [
     {
       command: `uv run uvicorn app.main:app --port ${API_PORT}`,
       cwd: "../backend",
-      env: { DATABASE_URL: "postgresql+asyncpg://autocare:autocare@localhost:5433/autocare" },
+      env: { DATABASE_URL: "postgresql+asyncpg://autocare:autocare@127.0.0.1:5433/autocare" },
       url: `http://localhost:${API_PORT}/health/ready`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

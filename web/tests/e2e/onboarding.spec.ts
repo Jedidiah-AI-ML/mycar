@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 const PASSWORD = "e2e-pass-123456"; // test-only account on the local database
 
 test("sign up with consents, empty garage, log out, log back in", async ({ page, context }, info) => {
+  test.slow(!!process.env.E2E_BASE_URL); // a sleeping Render API wakes in ~1 min
   const email = `e2e-${info.project.name}-${Date.now()}@example.com`;
 
   await page.goto("/");
@@ -51,6 +52,14 @@ test("sign up with consents, empty garage, log out, log back in", async ({ page,
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByRole("heading", { name: "No cars yet" })).toBeVisible();
+
+  // Clean up: delete the test account through the same proxy (needed on live runs).
+  const status = await page.evaluate(async () => {
+    const h = { "X-AutoCare-Client": "web" };
+    const t = await (await fetch("/api/auth/refresh", { method: "POST", headers: { ...h, "Content-Type": "application/json" }, body: "{}" })).json();
+    return (await fetch("/api/me", { method: "DELETE", headers: { ...h, Authorization: `Bearer ${t.access_token}` } })).status;
+  });
+  expect(status).toBe(204);
 });
 
 test("the app is installable: manifest, icons and service worker are served", async ({ request }) => {
