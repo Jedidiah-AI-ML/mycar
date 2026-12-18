@@ -451,6 +451,15 @@
         "url": "{{base}}/me",
         "description": "Expect HTTP 204."
       }
+    },
+    {
+      "name": "28 Consent texts before sign-up (step 2, no login) -> 200",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base}}/consent-texts",
+        "description": "Expect HTTP 200. Check: purposes.0.purpose = \"service_processing\", purposes.0.required = true."
+      }
     }
   ],
   "variable": [

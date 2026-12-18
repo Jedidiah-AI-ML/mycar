@@ -104,6 +104,9 @@ REQUESTS = [
     R(25, "Delete the car", "DELETE", V, auth="token", expect=204),
     R(26, "Delete the owner account", "DELETE", "/me", auth="token", expect=204),
     R(27, "Delete the stranger account", "DELETE", "/me", auth="token_s", expect=204),
+    R(28, "Consent texts before sign-up (step 2, no login)", "GET", "/consent-texts",
+      expect=200, check={"purposes.0.purpose": "service_processing",
+                         "purposes.0.required": True}),
 ]  # fmt: skip
 
 

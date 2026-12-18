@@ -28,3 +28,15 @@ class ConsentsOut(BaseModel):
     current_version: str
     purposes: list[ConsentStatus]
     history: list[ConsentRecord]
+
+
+class ConsentText(BaseModel):
+    purpose: ConsentPurpose
+    title: str
+    text: str
+    required: bool
+
+
+class ConsentTextsOut(BaseModel):
+    version: str
+    purposes: list[ConsentText]

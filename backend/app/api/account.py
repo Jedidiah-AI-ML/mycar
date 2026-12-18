@@ -17,12 +17,29 @@ from app.models import (
     VehicleAccess,
     VehicleRole,
 )
-from app.schemas.account import ConsentRecord, ConsentsOut, ConsentStatus
+from app.schemas.account import (
+    ConsentRecord,
+    ConsentsOut,
+    ConsentStatus,
+    ConsentText,
+    ConsentTextsOut,
+)
 from app.schemas.auth import UserOut
 from app.schemas.vehicle import VehicleOut
 from app.services import audit, consents
 
 router = APIRouter(prefix="/me", tags=["account"])
+public_router = APIRouter(tags=["account"])
+
+
+@public_router.get("/consent-texts", response_model=ConsentTextsOut)
+async def consent_texts() -> ConsentTextsOut:
+    """The consent wording, before sign-up (no login): the web app shows it on onboarding."""
+    cfg = consents.consent_config()
+    return ConsentTextsOut(version=cfg["version"], purposes=[
+        ConsentText(purpose=p, title=m["title"], text=m["text"], required=m["required"])
+        for p in ConsentPurpose for m in [cfg["purposes"][p.value]]
+    ])  # fmt: skip
 
 
 @router.get("", response_model=UserOut)

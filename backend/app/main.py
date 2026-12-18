@@ -97,6 +97,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(account.router)
+    app.include_router(account.public_router)
     app.include_router(vehicles.router)
     app.include_router(access.router)
     app.include_router(admin.router)

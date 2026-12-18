@@ -1,0 +1,7277 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "AutoCare",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/health": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Health",
+    "operationId": "health_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Health Health Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/health/ready": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Ready",
+    "operationId": "ready_health_ready_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/register": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Register",
+    "operationId": "register_auth_register_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisterIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/login": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Login",
+    "operationId": "login_auth_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenPair"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/refresh": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Refresh",
+    "operationId": "refresh_auth_refresh_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/RefreshIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenPair"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/logout": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Logout",
+    "description": "Revokes the given refresh token. Always 204, so it reveals nothing about the token.",
+    "operationId": "logout_auth_logout_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/RefreshIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/me": {
+   "get": {
+    "tags": [
+     "account"
+    ],
+    "summary": "Me",
+    "operationId": "me_me_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "delete": {
+    "tags": [
+     "account"
+    ],
+    "summary": "Delete My Account",
+    "description": "Soft-deletes now: login stops working and the user's vehicles disappear at once.\nThe rows are purged permanently after `ACCOUNT_PURGE_DAYS` by a background job.",
+    "operationId": "delete_my_account_me_delete",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/me/consents": {
+   "get": {
+    "tags": [
+     "account"
+    ],
+    "summary": "List Consents",
+    "operationId": "list_consents_me_consents_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConsentsOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/me/consents/{purpose}": {
+   "post": {
+    "tags": [
+     "account"
+    ],
+    "summary": "Grant Consent",
+    "operationId": "grant_consent_me_consents__purpose__post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "purpose",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/ConsentPurpose"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConsentRecord"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "account"
+    ],
+    "summary": "Revoke Consent",
+    "operationId": "revoke_consent_me_consents__purpose__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "purpose",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/ConsentPurpose"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/me/export": {
+   "get": {
+    "tags": [
+     "account"
+    ],
+    "summary": "Export My Data",
+    "description": "Everything AutoCare holds about this user (grows as later phases add data).",
+    "operationId": "export_my_data_me_export_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Export My Data Me Export Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/consent-texts": {
+   "get": {
+    "tags": [
+     "account"
+    ],
+    "summary": "Consent Texts",
+    "description": "The consent wording, before sign-up (no login): the web app shows it on onboarding.",
+    "operationId": "consent_texts_consent_texts_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConsentTextsOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles": {
+   "get": {
+    "tags": [
+     "vehicles"
+    ],
+    "summary": "List My Vehicles",
+    "operationId": "list_my_vehicles_vehicles_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/VehicleWithRole"
+         },
+         "type": "array",
+         "title": "Response List My Vehicles Vehicles Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "vehicles"
+    ],
+    "summary": "Create Vehicle",
+    "operationId": "create_vehicle_vehicles_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VehicleCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VehicleWithRole"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/vehicles/{vehicle_id}": {
+   "get": {
+    "tags": [
+     "vehicles"
+    ],
+    "summary": "Get Vehicle",
+    "operationId": "get_vehicle_vehicles__vehicle_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VehicleWithRole"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "vehicles"
+    ],
+    "summary": "Update Vehicle",
+    "operationId": "update_vehicle_vehicles__vehicle_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VehicleUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VehicleWithRole"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "vehicles"
+    ],
+    "summary": "Delete Vehicle",
+    "operationId": "delete_vehicle_vehicles__vehicle_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/access": {
+   "get": {
+    "tags": [
+     "sharing"
+    ],
+    "summary": "List Access",
+    "operationId": "list_access_vehicles__vehicle_id__access_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/AccessOut"
+         },
+         "title": "Response List Access Vehicles  Vehicle Id  Access Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "sharing"
+    ],
+    "summary": "Share",
+    "operationId": "share_vehicles__vehicle_id__access_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AccessGrant"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AccessOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/access/{user_id}": {
+   "patch": {
+    "tags": [
+     "sharing"
+    ],
+    "summary": "Change Role",
+    "operationId": "change_role_vehicles__vehicle_id__access__user_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "User Id"
+      }
+     },
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AccessUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AccessOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "sharing"
+    ],
+    "summary": "Remove Access",
+    "operationId": "remove_access_vehicles__vehicle_id__access__user_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "User Id"
+      }
+     },
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/jobs/ping": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Enqueue Ping",
+    "operationId": "enqueue_ping_admin_jobs_ping_post",
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/admin/jobs/{job_id}": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Get Job Status",
+    "operationId": "get_job_status_admin_jobs__job_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "job_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Job Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/vehicles/{vehicle_id}/telemetry": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Telemetry Stats",
+    "description": "What is stored for one car. Used by the live smoke test (plan step 11) to check\ningestion without direct database access.",
+    "operationId": "telemetry_stats_admin_vehicles__vehicle_id__telemetry_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TelemetryStats"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/overview": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Overview",
+    "description": "One read-only screen for the PRD 9 costs and device dashboard.",
+    "operationId": "overview_admin_overview_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AdminOverview"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/admin/devices": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Provision Device",
+    "operationId": "provision_device_admin_devices_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeviceProvision"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeviceProvisioned"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/vehicles/{vehicle_id}/device": {
+   "post": {
+    "tags": [
+     "devices"
+    ],
+    "summary": "Claim Device",
+    "operationId": "claim_device_vehicles__vehicle_id__device_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeviceClaim"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeviceStatus"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "devices"
+    ],
+    "summary": "Unclaim Device",
+    "operationId": "unclaim_device_vehicles__vehicle_id__device_delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "devices"
+    ],
+    "summary": "Device Status",
+    "operationId": "device_status_vehicles__vehicle_id__device_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeviceStatus"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/ingest/{device_type}/batches": {
+   "post": {
+    "tags": [
+     "ingest"
+    ],
+    "summary": "Ingest Batch",
+    "operationId": "ingest_batch_ingest__device_type__batches_post",
+    "parameters": [
+     {
+      "name": "device_type",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Device Type"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "content-encoding",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Content-Encoding"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/ingest/{device_type}/critical": {
+   "post": {
+    "tags": [
+     "ingest"
+    ],
+    "summary": "Ingest Critical",
+    "operationId": "ingest_critical_ingest__device_type__critical_post",
+    "parameters": [
+     {
+      "name": "device_type",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Device Type"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "content-encoding",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Content-Encoding"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/maintenance": {
+   "get": {
+    "tags": [
+     "maintenance"
+    ],
+    "summary": "Maintenance",
+    "operationId": "maintenance_vehicles__vehicle_id__maintenance_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MaintenanceOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/service-records": {
+   "post": {
+    "tags": [
+     "maintenance"
+    ],
+    "summary": "Add Service Record",
+    "operationId": "add_service_record_vehicles__vehicle_id__service_records_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ServiceRecordIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ServiceRecordCreated"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "maintenance"
+    ],
+    "summary": "List Service Records",
+    "operationId": "list_service_records_vehicles__vehicle_id__service_records_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ServiceRecordOut"
+         },
+         "title": "Response List Service Records Vehicles  Vehicle Id  Service Records Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/service-records/{record_id}": {
+   "delete": {
+    "tags": [
+     "maintenance"
+    ],
+    "summary": "Delete Service Record",
+    "operationId": "delete_service_record_vehicles__vehicle_id__service_records__record_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "record_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Record Id"
+      }
+     },
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/odometer": {
+   "post": {
+    "tags": [
+     "maintenance"
+    ],
+    "summary": "Add Odometer Reading",
+    "operationId": "add_odometer_reading_vehicles__vehicle_id__odometer_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OdometerIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OdometerOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/trips": {
+   "get": {
+    "tags": [
+     "maintenance"
+    ],
+    "summary": "List Trips",
+    "operationId": "list_trips_vehicles__vehicle_id__trips_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "before",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Page: trips that started earlier",
+       "title": "Before"
+      },
+      "description": "Page: trips that started earlier"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/TripOut"
+         },
+         "title": "Response List Trips Vehicles  Vehicle Id  Trips Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/codes": {
+   "get": {
+    "tags": [
+     "codes"
+    ],
+    "summary": "List Codes",
+    "operationId": "list_codes_vehicles__vehicle_id__codes_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CodesOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/codes/{code}": {
+   "get": {
+    "tags": [
+     "codes"
+    ],
+    "summary": "Get Code",
+    "operationId": "get_code_vehicles__vehicle_id__codes__code__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^[PCBU][0-9A-F]{4}$",
+       "examples": [
+        "P0171"
+       ],
+       "title": "Code"
+      }
+     },
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CodeDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/admin/llm/usage": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Llm Usage",
+    "operationId": "llm_usage_admin_llm_usage_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LlmUsageOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/vehicles/{vehicle_id}/health": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Car Health",
+    "operationId": "car_health_vehicles__vehicle_id__health_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HealthOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/health/{indicator}": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Indicator History",
+    "operationId": "indicator_history_vehicles__vehicle_id__health__indicator__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "indicator",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^[a-z0-9_]{2,32}$",
+       "examples": [
+        "trim_idle_b1"
+       ],
+       "title": "Indicator"
+      }
+     },
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IndicatorHistoryOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/alerts": {
+   "get": {
+    "tags": [
+     "alerts"
+    ],
+    "summary": "List Alerts",
+    "operationId": "list_alerts_vehicles__vehicle_id__alerts_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AlertsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/alerts/{alert_id}": {
+   "get": {
+    "tags": [
+     "alerts"
+    ],
+    "summary": "Get Alert",
+    "operationId": "get_alert_vehicles__vehicle_id__alerts__alert_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "alert_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Alert Id"
+      }
+     },
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AlertDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/alerts/{alert_id}/acknowledge": {
+   "post": {
+    "tags": [
+     "alerts"
+    ],
+    "summary": "Acknowledge",
+    "operationId": "acknowledge_vehicles__vehicle_id__alerts__alert_id__acknowledge_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "alert_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Alert Id"
+      }
+     },
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AlertOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/alerts/{alert_id}/resolve": {
+   "post": {
+    "tags": [
+     "alerts"
+    ],
+    "summary": "Resolve",
+    "operationId": "resolve_vehicles__vehicle_id__alerts__alert_id__resolve_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "alert_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Alert Id"
+      }
+     },
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ResolveIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AlertOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/score": {
+   "get": {
+    "tags": [
+     "alerts"
+    ],
+    "summary": "Car Score",
+    "operationId": "car_score_vehicles__vehicle_id__score_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScoreOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/reports/weekly": {
+   "get": {
+    "tags": [
+     "alerts"
+    ],
+    "summary": "Weekly Reports",
+    "operationId": "weekly_reports_vehicles__vehicle_id__reports_weekly_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 52,
+       "minimum": 1,
+       "default": 8,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/WeeklyReportOut"
+         },
+         "title": "Response Weekly Reports Vehicles  Vehicle Id  Reports Weekly Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/alert-repair-choices": {
+   "get": {
+    "tags": [
+     "alerts"
+    ],
+    "summary": "Get Repair Choices",
+    "operationId": "get_repair_choices_alert_repair_choices_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "type": "object",
+         "title": "Response Get Repair Choices Alert Repair Choices Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/me/vapid-public-key": {
+   "get": {
+    "tags": [
+     "notifications"
+    ],
+    "summary": "Vapid Public Key",
+    "operationId": "vapid_public_key_me_vapid_public_key_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VapidKeyOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/me/push-subscriptions": {
+   "post": {
+    "tags": [
+     "notifications"
+    ],
+    "summary": "Subscribe",
+    "operationId": "subscribe_me_push_subscriptions_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PushSubscriptionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "delete": {
+    "tags": [
+     "notifications"
+    ],
+    "summary": "Unsubscribe",
+    "operationId": "unsubscribe_me_push_subscriptions_delete",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PushUnsubscribeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/me/notification-prefs": {
+   "get": {
+    "tags": [
+     "notifications"
+    ],
+    "summary": "Get Prefs",
+    "operationId": "get_prefs_me_notification_prefs_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PrefsOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "patch": {
+    "tags": [
+     "notifications"
+    ],
+    "summary": "Update Prefs",
+    "operationId": "update_prefs_me_notification_prefs_patch",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PrefsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PrefsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/me/test-notification": {
+   "post": {
+    "tags": [
+     "notifications"
+    ],
+    "summary": "Test Notification",
+    "operationId": "test_notification_me_test_notification_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/demo/session": {
+   "post": {
+    "tags": [
+     "demo"
+    ],
+    "summary": "Demo Session",
+    "operationId": "demo_session_demo_session_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenPair"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/live": {
+   "get": {
+    "tags": [
+     "web"
+    ],
+    "summary": "Vehicle Live",
+    "operationId": "vehicle_live_vehicles__vehicle_id__live_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/health-scans": {
+   "post": {
+    "tags": [
+     "web"
+    ],
+    "summary": "Start Scan",
+    "operationId": "start_scan_vehicles__vehicle_id__health_scans_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScanOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "web"
+    ],
+    "summary": "List Scans",
+    "operationId": "list_scans_vehicles__vehicle_id__health_scans_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ScanOut"
+         },
+         "title": "Response List Scans Vehicles  Vehicle Id  Health Scans Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/health-scans/{scan_id}": {
+   "get": {
+    "tags": [
+     "web"
+    ],
+    "summary": "Get Scan",
+    "operationId": "get_scan_vehicles__vehicle_id__health_scans__scan_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "scan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Scan Id"
+      }
+     },
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScanOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/fleet": {
+   "get": {
+    "tags": [
+     "web"
+    ],
+    "summary": "Fleet",
+    "operationId": "fleet_fleet_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FleetCar"
+         },
+         "type": "array",
+         "title": "Response Fleet Fleet Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/vehicles/{vehicle_id}/invites": {
+   "post": {
+    "tags": [
+     "sharing"
+    ],
+    "summary": "Create Invite",
+    "operationId": "create_invite_vehicles__vehicle_id__invites_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InviteIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InviteOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "sharing"
+    ],
+    "summary": "List Invites",
+    "operationId": "list_invites_vehicles__vehicle_id__invites_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/InviteOut"
+         },
+         "title": "Response List Invites Vehicles  Vehicle Id  Invites Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/vehicles/{vehicle_id}/invites/{invite_id}": {
+   "delete": {
+    "tags": [
+     "sharing"
+    ],
+    "summary": "Cancel Invite",
+    "operationId": "cancel_invite_vehicles__vehicle_id__invites__invite_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "invite_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Invite Id"
+      }
+     },
+     {
+      "name": "vehicle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Vehicle Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/invites/{token}": {
+   "get": {
+    "tags": [
+     "sharing"
+    ],
+    "summary": "Preview Invite",
+    "operationId": "preview_invite_invites__token__get",
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Token"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InvitePreview"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/invites/{token}/accept": {
+   "post": {
+    "tags": [
+     "sharing"
+    ],
+    "summary": "Accept Invite",
+    "operationId": "accept_invite_invites__token__accept_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Token"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Accept Invite Invites  Token  Accept Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AccessGrant": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "format": "email",
+      "title": "Email"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "viewer",
+       "manager"
+      ],
+      "title": "Role"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "role"
+    ],
+    "title": "AccessGrant"
+   },
+   "AccessOut": {
+    "properties": {
+     "user_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "User Id"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "display_name": {
+      "type": "string",
+      "title": "Display Name"
+     },
+     "role": {
+      "$ref": "#/components/schemas/VehicleRole"
+     },
+     "granted_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Granted At"
+     },
+     "granted_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Granted By"
+     }
+    },
+    "type": "object",
+    "required": [
+     "user_id",
+     "email",
+     "display_name",
+     "role",
+     "granted_at",
+     "granted_by"
+    ],
+    "title": "AccessOut"
+   },
+   "AccessUpdate": {
+    "properties": {
+     "role": {
+      "type": "string",
+      "enum": [
+       "viewer",
+       "manager"
+      ],
+      "title": "Role"
+     }
+    },
+    "type": "object",
+    "required": [
+     "role"
+    ],
+    "title": "AccessUpdate"
+   },
+   "AdminOverview": {
+    "properties": {
+     "llm_month_usd": {
+      "type": "number",
+      "title": "Llm Month Usd"
+     },
+     "llm_budget_usd": {
+      "type": "number",
+      "title": "Llm Budget Usd"
+     },
+     "llm_calls_month": {
+      "type": "integer",
+      "title": "Llm Calls Month"
+     },
+     "notifications_month": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "type": "integer"
+       },
+       "type": "object"
+      },
+      "type": "object",
+      "title": "Notifications Month"
+     },
+     "dead_jobs": {
+      "type": "integer",
+      "title": "Dead Jobs"
+     },
+     "devices": {
+      "items": {
+       "$ref": "#/components/schemas/DeviceRow"
+      },
+      "type": "array",
+      "title": "Devices"
+     }
+    },
+    "type": "object",
+    "required": [
+     "llm_month_usd",
+     "llm_budget_usd",
+     "llm_calls_month",
+     "notifications_month",
+     "dead_jobs",
+     "devices"
+    ],
+    "title": "AdminOverview"
+   },
+   "AlertDetailOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "rule": {
+      "type": "string",
+      "title": "Rule"
+     },
+     "subject": {
+      "type": "string",
+      "title": "Subject"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "info",
+       "watch",
+       "service_soon",
+       "stop_safely"
+      ],
+      "title": "Severity"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "open",
+       "acknowledged",
+       "resolved"
+      ],
+      "title": "State"
+     },
+     "opened_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Opened At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "resolved_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolved At"
+     },
+     "resolved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolved By"
+     },
+     "explanation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ExplanationOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "events": {
+      "items": {
+       "$ref": "#/components/schemas/AlertEventOut"
+      },
+      "type": "array",
+      "title": "Events"
+     },
+     "repairs": {
+      "items": {
+       "$ref": "#/components/schemas/RepairOut"
+      },
+      "type": "array",
+      "title": "Repairs"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "rule",
+     "subject",
+     "title",
+     "severity",
+     "state",
+     "opened_at",
+     "updated_at",
+     "resolved_at",
+     "resolved_by",
+     "events",
+     "repairs"
+    ],
+    "title": "AlertDetailOut"
+   },
+   "AlertEventOut": {
+    "properties": {
+     "ts": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Ts"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "from_severity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "From Severity"
+     },
+     "to_severity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "To Severity"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ts",
+     "kind",
+     "from_severity",
+     "to_severity",
+     "note"
+    ],
+    "title": "AlertEventOut"
+   },
+   "AlertOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "rule": {
+      "type": "string",
+      "title": "Rule"
+     },
+     "subject": {
+      "type": "string",
+      "title": "Subject"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "info",
+       "watch",
+       "service_soon",
+       "stop_safely"
+      ],
+      "title": "Severity"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "open",
+       "acknowledged",
+       "resolved"
+      ],
+      "title": "State"
+     },
+     "opened_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Opened At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "resolved_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolved At"
+     },
+     "resolved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolved By"
+     },
+     "explanation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ExplanationOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "rule",
+     "subject",
+     "title",
+     "severity",
+     "state",
+     "opened_at",
+     "updated_at",
+     "resolved_at",
+     "resolved_by"
+    ],
+    "title": "AlertOut"
+   },
+   "AlertsOut": {
+    "properties": {
+     "score": {
+      "$ref": "#/components/schemas/ScoreOut"
+     },
+     "open": {
+      "items": {
+       "$ref": "#/components/schemas/AlertOut"
+      },
+      "type": "array",
+      "title": "Open"
+     },
+     "recently_resolved": {
+      "items": {
+       "$ref": "#/components/schemas/AlertOut"
+      },
+      "type": "array",
+      "title": "Recently Resolved"
+     }
+    },
+    "type": "object",
+    "required": [
+     "score",
+     "open",
+     "recently_resolved"
+    ],
+    "title": "AlertsOut"
+   },
+   "AnomalyOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "indicator": {
+      "type": "string",
+      "title": "Indicator"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "level",
+       "drift"
+      ],
+      "title": "Kind"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "watch",
+       "service_soon",
+       "cleared"
+      ],
+      "title": "State"
+     },
+     "peak_level": {
+      "type": "string",
+      "enum": [
+       "watch",
+       "service_soon"
+      ],
+      "title": "Peak Level"
+     },
+     "opened_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Opened At"
+     },
+     "cleared_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cleared At"
+     },
+     "peak_z": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Peak Z"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "indicator",
+     "name",
+     "kind",
+     "state",
+     "peak_level",
+     "opened_at",
+     "cleared_at",
+     "peak_z"
+    ],
+    "title": "AnomalyOut"
+   },
+   "Cause": {
+    "properties": {
+     "cause": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 3,
+      "title": "Cause"
+     },
+     "why": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 3,
+      "title": "Why"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "cause",
+     "why"
+    ],
+    "title": "Cause"
+   },
+   "CodeDetailOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "known": {
+      "type": "boolean",
+      "title": "Known"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "system": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "System"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "info",
+       "watch",
+       "service_soon",
+       "stop_safely"
+      ],
+      "title": "Severity"
+     },
+     "stop_safely": {
+      "type": "boolean",
+      "title": "Stop Safely"
+     },
+     "causes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Causes"
+     },
+     "escalation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Escalation"
+     },
+     "active": {
+      "items": {
+       "$ref": "#/components/schemas/CodeOut"
+      },
+      "type": "array",
+      "title": "Active"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/CodeOut"
+      },
+      "type": "array",
+      "title": "History"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "known",
+     "description",
+     "system",
+     "severity",
+     "stop_safely",
+     "causes",
+     "escalation",
+     "active",
+     "history"
+    ],
+    "title": "CodeDetailOut"
+   },
+   "CodeOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "stored",
+       "pending",
+       "permanent"
+      ],
+      "title": "Status"
+     },
+     "known": {
+      "type": "boolean",
+      "title": "Known"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "system": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "System"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "info",
+       "watch",
+       "service_soon",
+       "stop_safely"
+      ],
+      "title": "Severity"
+     },
+     "stop_safely": {
+      "type": "boolean",
+      "title": "Stop Safely"
+     },
+     "first_seen": {
+      "type": "string",
+      "format": "date-time",
+      "title": "First Seen"
+     },
+     "last_seen": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Last Seen"
+     },
+     "cleared_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cleared At"
+     },
+     "freeze_frame": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Freeze Frame"
+     },
+     "explanation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ExplanationOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "status",
+     "known",
+     "description",
+     "system",
+     "severity",
+     "stop_safely",
+     "first_seen",
+     "last_seen"
+    ],
+    "title": "CodeOut"
+   },
+   "CodesOut": {
+    "properties": {
+     "stop_safely": {
+      "type": "boolean",
+      "title": "Stop Safely"
+     },
+     "stored": {
+      "items": {
+       "$ref": "#/components/schemas/CodeOut"
+      },
+      "type": "array",
+      "title": "Stored"
+     },
+     "pending": {
+      "items": {
+       "$ref": "#/components/schemas/CodeOut"
+      },
+      "type": "array",
+      "title": "Pending"
+     },
+     "permanent": {
+      "items": {
+       "$ref": "#/components/schemas/CodeOut"
+      },
+      "type": "array",
+      "title": "Permanent"
+     },
+     "recently_cleared": {
+      "items": {
+       "$ref": "#/components/schemas/CodeOut"
+      },
+      "type": "array",
+      "title": "Recently Cleared"
+     }
+    },
+    "type": "object",
+    "required": [
+     "stop_safely",
+     "stored",
+     "pending",
+     "permanent",
+     "recently_cleared"
+    ],
+    "title": "CodesOut"
+   },
+   "ConsentPurpose": {
+    "type": "string",
+    "enum": [
+     "service_processing",
+     "location",
+     "model_improvement"
+    ],
+    "title": "ConsentPurpose"
+   },
+   "ConsentRecord": {
+    "properties": {
+     "purpose": {
+      "$ref": "#/components/schemas/ConsentPurpose"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "granted_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Granted At"
+     },
+     "revoked_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revoked At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "purpose",
+     "version",
+     "granted_at",
+     "revoked_at"
+    ],
+    "title": "ConsentRecord"
+   },
+   "ConsentStatus": {
+    "properties": {
+     "purpose": {
+      "$ref": "#/components/schemas/ConsentPurpose"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "required": {
+      "type": "boolean",
+      "title": "Required"
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Active"
+     },
+     "granted_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Granted Version"
+     },
+     "needs_reconsent": {
+      "type": "boolean",
+      "title": "Needs Reconsent"
+     }
+    },
+    "type": "object",
+    "required": [
+     "purpose",
+     "title",
+     "text",
+     "required",
+     "active",
+     "granted_version",
+     "needs_reconsent"
+    ],
+    "title": "ConsentStatus"
+   },
+   "ConsentText": {
+    "properties": {
+     "purpose": {
+      "$ref": "#/components/schemas/ConsentPurpose"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "required": {
+      "type": "boolean",
+      "title": "Required"
+     }
+    },
+    "type": "object",
+    "required": [
+     "purpose",
+     "title",
+     "text",
+     "required"
+    ],
+    "title": "ConsentText"
+   },
+   "ConsentTextsOut": {
+    "properties": {
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "purposes": {
+      "items": {
+       "$ref": "#/components/schemas/ConsentText"
+      },
+      "type": "array",
+      "title": "Purposes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "version",
+     "purposes"
+    ],
+    "title": "ConsentTextsOut"
+   },
+   "ConsentsOut": {
+    "properties": {
+     "current_version": {
+      "type": "string",
+      "title": "Current Version"
+     },
+     "purposes": {
+      "items": {
+       "$ref": "#/components/schemas/ConsentStatus"
+      },
+      "type": "array",
+      "title": "Purposes"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/ConsentRecord"
+      },
+      "type": "array",
+      "title": "History"
+     }
+    },
+    "type": "object",
+    "required": [
+     "current_version",
+     "purposes",
+     "history"
+    ],
+    "title": "ConsentsOut"
+   },
+   "DeductionOut": {
+    "properties": {
+     "alert_id": {
+      "type": "integer",
+      "title": "Alert Id"
+     },
+     "points": {
+      "type": "integer",
+      "title": "Points"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "alert_id",
+     "points",
+     "reason"
+    ],
+    "title": "DeductionOut"
+   },
+   "DeviceBrief": {
+    "properties": {
+     "device_id": {
+      "type": "string",
+      "title": "Device Id"
+     },
+     "online": {
+      "type": "boolean",
+      "title": "Online"
+     },
+     "last_seen_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Seen At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "device_id",
+     "online",
+     "last_seen_at"
+    ],
+    "title": "DeviceBrief"
+   },
+   "DeviceClaim": {
+    "properties": {
+     "device_id": {
+      "type": "string",
+      "title": "Device Id"
+     },
+     "claim_code": {
+      "type": "string",
+      "maxLength": 16,
+      "minLength": 8,
+      "title": "Claim Code"
+     }
+    },
+    "type": "object",
+    "required": [
+     "device_id",
+     "claim_code"
+    ],
+    "title": "DeviceClaim"
+   },
+   "DeviceProvision": {
+    "properties": {
+     "id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id",
+      "description": "Omit to get the next FM1-NNNN id"
+     },
+     "type": {
+      "type": "string",
+      "const": "freematics_one_plus",
+      "title": "Type",
+      "default": "freematics_one_plus"
+     },
+     "sim_iccid": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[0-9]{18,22}F?$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sim Iccid"
+     }
+    },
+    "type": "object",
+    "title": "DeviceProvision"
+   },
+   "DeviceProvisioned": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "token": {
+      "type": "string",
+      "title": "Token",
+      "description": "Flash into the firmware. Shown only now."
+     },
+     "claim_code": {
+      "type": "string",
+      "title": "Claim Code",
+      "description": "Print on the label for the owner. Shown only now."
+     },
+     "label_qr": {
+      "type": "string",
+      "title": "Label Qr",
+      "description": "Text for the label's QR code"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "type",
+     "token",
+     "claim_code",
+     "label_qr"
+    ],
+    "title": "DeviceProvisioned",
+    "description": "Returned once. Neither the token nor the claim code can be read back later."
+   },
+   "DeviceRow": {
+    "properties": {
+     "device_id": {
+      "type": "string",
+      "title": "Device Id"
+     },
+     "vehicle_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vehicle Id"
+     },
+     "last_seen_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Seen At"
+     },
+     "batches_24h": {
+      "type": "integer",
+      "title": "Batches 24H"
+     },
+     "data_used_this_month_bytes": {
+      "type": "integer",
+      "title": "Data Used This Month Bytes"
+     },
+     "commands_failed_30d": {
+      "type": "integer",
+      "title": "Commands Failed 30D"
+     }
+    },
+    "type": "object",
+    "required": [
+     "device_id",
+     "vehicle_id",
+     "last_seen_at",
+     "batches_24h",
+     "data_used_this_month_bytes",
+     "commands_failed_30d"
+    ],
+    "title": "DeviceRow"
+   },
+   "DeviceStatus": {
+    "properties": {
+     "device_id": {
+      "type": "string",
+      "title": "Device Id"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "assigned_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Assigned At"
+     },
+     "online": {
+      "type": "boolean",
+      "title": "Online"
+     },
+     "last_seen_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Seen At"
+     },
+     "last_rssi": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Rssi"
+     },
+     "signal": {
+      "type": "string",
+      "enum": [
+       "excellent",
+       "good",
+       "fair",
+       "poor",
+       "unknown"
+      ],
+      "title": "Signal"
+     },
+     "firmware_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Firmware Version"
+     },
+     "data_used_this_month_bytes": {
+      "type": "integer",
+      "title": "Data Used This Month Bytes"
+     },
+     "capabilities": {
+      "additionalProperties": {
+       "type": "boolean"
+      },
+      "type": "object",
+      "title": "Capabilities"
+     }
+    },
+    "type": "object",
+    "required": [
+     "device_id",
+     "type",
+     "assigned_at",
+     "online",
+     "last_seen_at",
+     "last_rssi",
+     "signal",
+     "firmware_version",
+     "data_used_this_month_bytes",
+     "capabilities"
+    ],
+    "title": "DeviceStatus"
+   },
+   "ExplanationOut": {
+    "properties": {
+     "source": {
+      "type": "string",
+      "enum": [
+       "personalised",
+       "generic",
+       "template"
+      ],
+      "title": "Source"
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "info",
+       "watch",
+       "service_soon",
+       "stop_safely"
+      ],
+      "title": "Severity"
+     },
+     "likely_causes": {
+      "items": {
+       "$ref": "#/components/schemas/Cause"
+      },
+      "type": "array",
+      "title": "Likely Causes"
+     },
+     "what_to_do_now": {
+      "type": "string",
+      "title": "What To Do Now"
+     },
+     "questions_for_mechanic": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Questions For Mechanic"
+     },
+     "confidence": {
+      "type": "string",
+      "enum": [
+       "high",
+       "medium",
+       "low"
+      ],
+      "title": "Confidence"
+     },
+     "prompt_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prompt Version"
+     },
+     "generated_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Generated At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "source",
+     "summary",
+     "severity",
+     "likely_causes",
+     "what_to_do_now",
+     "questions_for_mechanic",
+     "confidence"
+    ],
+    "title": "ExplanationOut"
+   },
+   "FleetCar": {
+    "properties": {
+     "vehicle_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Vehicle Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "make": {
+      "type": "string",
+      "title": "Make"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "year": {
+      "type": "integer",
+      "title": "Year"
+     },
+     "my_role": {
+      "type": "string",
+      "title": "My Role"
+     },
+     "score": {
+      "type": "integer",
+      "title": "Score"
+     },
+     "band": {
+      "type": "string",
+      "title": "Band"
+     },
+     "worst_tier": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Worst Tier"
+     },
+     "open_alerts": {
+      "type": "integer",
+      "title": "Open Alerts"
+     },
+     "device": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DeviceBrief"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "latest_trip": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TripBrief"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "vehicle_id",
+     "name",
+     "make",
+     "model",
+     "year",
+     "my_role",
+     "score",
+     "band",
+     "worst_tier",
+     "open_alerts",
+     "device",
+     "latest_trip"
+    ],
+    "title": "FleetCar"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "HealthOut": {
+    "properties": {
+     "overall": {
+      "type": "string",
+      "enum": [
+       "normal",
+       "watch",
+       "service_soon"
+      ],
+      "title": "Overall"
+     },
+     "indicators": {
+      "items": {
+       "$ref": "#/components/schemas/IndicatorOut"
+      },
+      "type": "array",
+      "title": "Indicators"
+     },
+     "driving": {
+      "items": {
+       "$ref": "#/components/schemas/StressOut"
+      },
+      "type": "array",
+      "title": "Driving"
+     },
+     "anomalies": {
+      "items": {
+       "$ref": "#/components/schemas/AnomalyOut"
+      },
+      "type": "array",
+      "title": "Anomalies"
+     },
+     "recently_cleared": {
+      "items": {
+       "$ref": "#/components/schemas/AnomalyOut"
+      },
+      "type": "array",
+      "title": "Recently Cleared"
+     }
+    },
+    "type": "object",
+    "required": [
+     "overall",
+     "indicators",
+     "driving",
+     "anomalies",
+     "recently_cleared"
+    ],
+    "title": "HealthOut"
+   },
+   "IndicatorHistoryOut": {
+    "properties": {
+     "indicator": {
+      "type": "string",
+      "title": "Indicator"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "system": {
+      "type": "string",
+      "title": "System"
+     },
+     "unit": {
+      "type": "string",
+      "title": "Unit"
+     },
+     "points": {
+      "items": {
+       "$ref": "#/components/schemas/PointOut"
+      },
+      "type": "array",
+      "title": "Points"
+     }
+    },
+    "type": "object",
+    "required": [
+     "indicator",
+     "name",
+     "system",
+     "unit",
+     "points"
+    ],
+    "title": "IndicatorHistoryOut"
+   },
+   "IndicatorOut": {
+    "properties": {
+     "indicator": {
+      "type": "string",
+      "title": "Indicator"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "system": {
+      "type": "string",
+      "title": "System"
+     },
+     "unit": {
+      "type": "string",
+      "title": "Unit"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "not_enough_data"
+      ],
+      "title": "Status"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "normal",
+         "watch",
+         "service_soon"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "confidence": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "learning",
+         "low",
+         "normal"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confidence"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "typical": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Typical"
+     },
+     "spread": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Spread"
+     },
+     "z": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Z"
+     },
+     "n_values": {
+      "type": "integer",
+      "title": "N Values",
+      "default": 0
+     },
+     "last_trip_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Trip Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "indicator",
+     "name",
+     "system",
+     "unit",
+     "status"
+    ],
+    "title": "IndicatorOut"
+   },
+   "InviteIn": {
+    "properties": {
+     "role": {
+      "type": "string",
+      "enum": [
+       "viewer",
+       "manager"
+      ],
+      "title": "Role"
+     }
+    },
+    "type": "object",
+    "required": [
+     "role"
+    ],
+    "title": "InviteIn"
+   },
+   "InviteOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     },
+     "token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Token"
+     },
+     "path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Path"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "role",
+     "created_at",
+     "expires_at"
+    ],
+    "title": "InviteOut"
+   },
+   "InvitePreview": {
+    "properties": {
+     "car": {
+      "type": "string",
+      "title": "Car"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "invited_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Invited By"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "valid",
+       "used",
+       "expired",
+       "cancelled"
+      ],
+      "title": "State"
+     }
+    },
+    "type": "object",
+    "required": [
+     "car",
+     "role",
+     "invited_by",
+     "expires_at",
+     "state"
+    ],
+    "title": "InvitePreview"
+   },
+   "ItemOut": {
+    "properties": {
+     "item": {
+      "type": "string",
+      "title": "Item"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "due_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due Date"
+     },
+     "due_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due By"
+     },
+     "days_left": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days Left"
+     },
+     "remaining_km": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Remaining Km"
+     },
+     "interval_km": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Interval Km"
+     },
+     "base_interval_km": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Base Interval Km"
+     },
+     "interval_months": {
+      "type": "integer",
+      "title": "Interval Months"
+     },
+     "wear_factor": {
+      "type": "number",
+      "title": "Wear Factor"
+     },
+     "rule_scope": {
+      "type": "string",
+      "title": "Rule Scope"
+     },
+     "oil_variant": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Oil Variant"
+     },
+     "oil_variant_assumed": {
+      "type": "boolean",
+      "title": "Oil Variant Assumed",
+      "default": false
+     },
+     "last_service": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Service"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons"
+     }
+    },
+    "type": "object",
+    "required": [
+     "item",
+     "name",
+     "status",
+     "due_date",
+     "due_by",
+     "days_left",
+     "remaining_km",
+     "interval_km",
+     "base_interval_km",
+     "interval_months",
+     "wear_factor",
+     "rule_scope",
+     "last_service",
+     "reasons"
+    ],
+    "title": "ItemOut"
+   },
+   "JobOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "status": {
+      "$ref": "#/components/schemas/JobStatus"
+     },
+     "attempts": {
+      "type": "integer",
+      "title": "Attempts"
+     },
+     "last_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Error"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "status",
+     "attempts",
+     "last_error",
+     "created_at",
+     "finished_at"
+    ],
+    "title": "JobOut"
+   },
+   "JobStatus": {
+    "type": "string",
+    "enum": [
+     "queued",
+     "running",
+     "succeeded",
+     "failed",
+     "dead"
+    ],
+    "title": "JobStatus"
+   },
+   "LiveOut": {
+    "properties": {
+     "driving": {
+      "type": "boolean",
+      "title": "Driving"
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "poll_after_s": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Poll After S"
+     },
+     "values": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LiveValue"
+      },
+      "type": "object",
+      "title": "Values"
+     },
+     "tiles": {
+      "items": {
+       "$ref": "#/components/schemas/TileOut"
+      },
+      "type": "array",
+      "title": "Tiles"
+     },
+     "device": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DeviceBrief"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "latest_trip": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TripBrief"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "driving",
+     "as_of",
+     "poll_after_s",
+     "values",
+     "tiles",
+     "device",
+     "latest_trip"
+    ],
+    "title": "LiveOut"
+   },
+   "LiveValue": {
+    "properties": {
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "unit": {
+      "type": "string",
+      "title": "Unit"
+     },
+     "ts": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Ts"
+     }
+    },
+    "type": "object",
+    "required": [
+     "value",
+     "unit",
+     "ts"
+    ],
+    "title": "LiveValue"
+   },
+   "LlmUsageOut": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "cap_usd": {
+      "type": "number",
+      "title": "Cap Usd"
+     },
+     "spent_usd": {
+      "type": "number",
+      "title": "Spent Usd"
+     },
+     "remaining_usd": {
+      "type": "number",
+      "title": "Remaining Usd"
+     },
+     "calls": {
+      "type": "integer",
+      "title": "Calls"
+     },
+     "ok": {
+      "type": "integer",
+      "title": "Ok"
+     },
+     "failed": {
+      "type": "integer",
+      "title": "Failed"
+     },
+     "tokens_in": {
+      "type": "integer",
+      "title": "Tokens In"
+     },
+     "tokens_out": {
+      "type": "integer",
+      "title": "Tokens Out"
+     },
+     "by_purpose": {
+      "items": {
+       "$ref": "#/components/schemas/PurposeUsage"
+      },
+      "type": "array",
+      "title": "By Purpose"
+     },
+     "insights_by_source": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Insights By Source"
+     }
+    },
+    "type": "object",
+    "required": [
+     "month",
+     "enabled",
+     "model",
+     "cap_usd",
+     "spent_usd",
+     "remaining_usd",
+     "calls",
+     "ok",
+     "failed",
+     "tokens_in",
+     "tokens_out",
+     "by_purpose",
+     "insights_by_source"
+    ],
+    "title": "LlmUsageOut"
+   },
+   "LoginIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "format": "email",
+      "title": "Email"
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 128,
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "password"
+    ],
+    "title": "LoginIn"
+   },
+   "MaintenanceOut": {
+    "properties": {
+     "vehicle_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Vehicle Id"
+     },
+     "today": {
+      "type": "string",
+      "format": "date",
+      "title": "Today"
+     },
+     "odometer": {
+      "$ref": "#/components/schemas/OdometerSummary"
+     },
+     "usage": {
+      "$ref": "#/components/schemas/UsageSummary"
+     },
+     "wear": {
+      "$ref": "#/components/schemas/WearSummary"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ItemOut"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "vehicle_id",
+     "today",
+     "odometer",
+     "usage",
+     "wear",
+     "items"
+    ],
+    "title": "MaintenanceOut"
+   },
+   "MismatchOut": {
+    "properties": {
+     "entered_km": {
+      "type": "integer",
+      "title": "Entered Km"
+     },
+     "estimate_km": {
+      "type": "integer",
+      "title": "Estimate Km"
+     },
+     "diff_km": {
+      "type": "integer",
+      "title": "Diff Km"
+     },
+     "threshold_km": {
+      "type": "integer",
+      "title": "Threshold Km"
+     },
+     "flagged": {
+      "type": "boolean",
+      "title": "Flagged"
+     }
+    },
+    "type": "object",
+    "required": [
+     "entered_km",
+     "estimate_km",
+     "diff_km",
+     "threshold_km",
+     "flagged"
+    ],
+    "title": "MismatchOut"
+   },
+   "OdometerIn": {
+    "properties": {
+     "km": {
+      "type": "integer",
+      "maximum": 1500000.0,
+      "minimum": 0.0,
+      "title": "Km"
+     }
+    },
+    "type": "object",
+    "required": [
+     "km"
+    ],
+    "title": "OdometerIn"
+   },
+   "OdometerOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "km": {
+      "type": "integer",
+      "title": "Km"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "ts": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Ts"
+     },
+     "estimate_km_at_entry": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estimate Km At Entry"
+     },
+     "mismatch": {
+      "type": "boolean",
+      "title": "Mismatch"
+     },
+     "check": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MismatchOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "km",
+     "source",
+     "ts",
+     "estimate_km_at_entry",
+     "mismatch",
+     "check",
+     "message"
+    ],
+    "title": "OdometerOut"
+   },
+   "OdometerSummary": {
+    "properties": {
+     "estimate_km": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estimate Km"
+     },
+     "anchor_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Anchor Source"
+     },
+     "anchor_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Anchor At"
+     },
+     "km_since_anchor": {
+      "type": "number",
+      "title": "Km Since Anchor"
+     },
+     "partial_trips": {
+      "type": "integer",
+      "title": "Partial Trips"
+     },
+     "last_entry_mismatch": {
+      "type": "boolean",
+      "title": "Last Entry Mismatch"
+     }
+    },
+    "type": "object",
+    "required": [
+     "estimate_km",
+     "anchor_source",
+     "anchor_at",
+     "km_since_anchor",
+     "partial_trips",
+     "last_entry_mismatch"
+    ],
+    "title": "OdometerSummary"
+   },
+   "PointOut": {
+    "properties": {
+     "trip_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Trip Id"
+     },
+     "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Started At"
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "typical": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Typical"
+     },
+     "spread": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Spread"
+     },
+     "z": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Z"
+     },
+     "level": {
+      "type": "string",
+      "enum": [
+       "normal",
+       "watch",
+       "service_soon"
+      ],
+      "title": "Level"
+     },
+     "confidence": {
+      "type": "string",
+      "enum": [
+       "learning",
+       "low",
+       "normal"
+      ],
+      "title": "Confidence"
+     }
+    },
+    "type": "object",
+    "required": [
+     "trip_id",
+     "started_at",
+     "value",
+     "typical",
+     "spread",
+     "z",
+     "level",
+     "confidence"
+    ],
+    "title": "PointOut"
+   },
+   "PrefsIn": {
+    "properties": {
+     "push": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Push"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "min_push_severity": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "info",
+         "watch",
+         "service_soon",
+         "stop_safely"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min Push Severity"
+     },
+     "quiet_start": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quiet Start"
+     },
+     "quiet_end": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quiet End"
+     },
+     "weekly_email": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weekly Email"
+     }
+    },
+    "type": "object",
+    "title": "PrefsIn"
+   },
+   "PrefsOut": {
+    "properties": {
+     "push": {
+      "type": "boolean",
+      "title": "Push"
+     },
+     "email": {
+      "type": "boolean",
+      "title": "Email"
+     },
+     "min_push_severity": {
+      "type": "string",
+      "enum": [
+       "info",
+       "watch",
+       "service_soon",
+       "stop_safely"
+      ],
+      "title": "Min Push Severity"
+     },
+     "quiet_start": {
+      "type": "string",
+      "format": "time",
+      "title": "Quiet Start"
+     },
+     "quiet_end": {
+      "type": "string",
+      "format": "time",
+      "title": "Quiet End"
+     },
+     "weekly_email": {
+      "type": "boolean",
+      "title": "Weekly Email"
+     }
+    },
+    "type": "object",
+    "required": [
+     "push",
+     "email",
+     "min_push_severity",
+     "quiet_start",
+     "quiet_end",
+     "weekly_email"
+    ],
+    "title": "PrefsOut"
+   },
+   "PurposeUsage": {
+    "properties": {
+     "purpose": {
+      "type": "string",
+      "title": "Purpose"
+     },
+     "calls": {
+      "type": "integer",
+      "title": "Calls"
+     },
+     "cost_usd": {
+      "type": "number",
+      "title": "Cost Usd"
+     }
+    },
+    "type": "object",
+    "required": [
+     "purpose",
+     "calls",
+     "cost_usd"
+    ],
+    "title": "PurposeUsage"
+   },
+   "PushKeys": {
+    "properties": {
+     "p256dh": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 10,
+      "title": "P256Dh"
+     },
+     "auth": {
+      "type": "string",
+      "maxLength": 100,
+      "minLength": 8,
+      "title": "Auth"
+     }
+    },
+    "type": "object",
+    "required": [
+     "p256dh",
+     "auth"
+    ],
+    "title": "PushKeys"
+   },
+   "PushSubscriptionIn": {
+    "properties": {
+     "endpoint": {
+      "type": "string",
+      "maxLength": 2083,
+      "minLength": 1,
+      "format": "uri",
+      "title": "Endpoint"
+     },
+     "keys": {
+      "$ref": "#/components/schemas/PushKeys"
+     }
+    },
+    "type": "object",
+    "required": [
+     "endpoint",
+     "keys"
+    ],
+    "title": "PushSubscriptionIn",
+    "description": "What a browser's PushSubscription.toJSON() gives."
+   },
+   "PushUnsubscribeIn": {
+    "properties": {
+     "endpoint": {
+      "type": "string",
+      "maxLength": 2083,
+      "minLength": 1,
+      "format": "uri",
+      "title": "Endpoint"
+     }
+    },
+    "type": "object",
+    "required": [
+     "endpoint"
+    ],
+    "title": "PushUnsubscribeIn"
+   },
+   "RefreshIn": {
+    "properties": {
+     "refresh_token": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Refresh Token"
+     }
+    },
+    "type": "object",
+    "title": "RefreshIn"
+   },
+   "RegisterIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "format": "email",
+      "title": "Email"
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 10,
+      "title": "Password"
+     },
+     "display_name": {
+      "type": "string",
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Display Name"
+     },
+     "consents": {
+      "items": {
+       "$ref": "#/components/schemas/ConsentPurpose"
+      },
+      "type": "array",
+      "title": "Consents",
+      "description": "Purposes the user agrees to. Must include every required purpose."
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "password",
+     "display_name",
+     "consents"
+    ],
+    "title": "RegisterIn"
+   },
+   "RepairOut": {
+    "properties": {
+     "went_to_mechanic": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Went To Mechanic"
+     },
+     "fixed": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Fixed"
+     },
+     "fixed_labels": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Fixed Labels"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "went_to_mechanic",
+     "fixed",
+     "fixed_labels",
+     "notes",
+     "created_at"
+    ],
+    "title": "RepairOut"
+   },
+   "ResolveIn": {
+    "properties": {
+     "repaired": {
+      "type": "boolean",
+      "title": "Repaired",
+      "description": "True: a repair was done, so the alert closes now"
+     },
+     "went_to_mechanic": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Went To Mechanic"
+     },
+     "fixed": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 10,
+      "title": "Fixed",
+      "description": "Keys from GET /alert-repair-choices"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "repaired"
+    ],
+    "title": "ResolveIn"
+   },
+   "ScanOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "device_id": {
+      "type": "string",
+      "title": "Device Id"
+     },
+     "requested_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Requested At"
+     },
+     "sent_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent At"
+     },
+     "done_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Done At"
+     },
+     "report": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "device_id",
+     "requested_at",
+     "sent_at",
+     "done_at"
+    ],
+    "title": "ScanOut"
+   },
+   "ScoreOut": {
+    "properties": {
+     "score": {
+      "type": "integer",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Score"
+     },
+     "band": {
+      "type": "string",
+      "title": "Band"
+     },
+     "deductions": {
+      "items": {
+       "$ref": "#/components/schemas/DeductionOut"
+      },
+      "type": "array",
+      "title": "Deductions"
+     }
+    },
+    "type": "object",
+    "required": [
+     "score",
+     "band",
+     "deductions"
+    ],
+    "title": "ScoreOut"
+   },
+   "ServiceRecordCreated": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "item_key": {
+      "type": "string",
+      "title": "Item Key"
+     },
+     "done_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Done On"
+     },
+     "odometer_km": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Odometer Km"
+     },
+     "before_install": {
+      "type": "boolean",
+      "title": "Before Install"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     },
+     "created_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created By"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "odometer_check": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MismatchOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "item_key",
+     "done_on",
+     "odometer_km",
+     "before_install",
+     "notes",
+     "created_by",
+     "created_at"
+    ],
+    "title": "ServiceRecordCreated"
+   },
+   "ServiceRecordIn": {
+    "properties": {
+     "item_key": {
+      "type": "string",
+      "maxLength": 32,
+      "title": "Item Key",
+      "examples": [
+       "engine_oil"
+      ]
+     },
+     "done_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Done On"
+     },
+     "odometer_km": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 1500000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Odometer Km"
+     },
+     "before_install": {
+      "type": "boolean",
+      "title": "Before Install",
+      "default": false
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "item_key",
+     "done_on"
+    ],
+    "title": "ServiceRecordIn"
+   },
+   "ServiceRecordOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "item_key": {
+      "type": "string",
+      "title": "Item Key"
+     },
+     "done_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Done On"
+     },
+     "odometer_km": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Odometer Km"
+     },
+     "before_install": {
+      "type": "boolean",
+      "title": "Before Install"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     },
+     "created_by": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created By"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "item_key",
+     "done_on",
+     "odometer_km",
+     "before_install",
+     "notes",
+     "created_by",
+     "created_at"
+    ],
+    "title": "ServiceRecordOut"
+   },
+   "StressOut": {
+    "properties": {
+     "indicator": {
+      "type": "string",
+      "title": "Indicator"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "unit": {
+      "type": "string",
+      "title": "Unit"
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "trip_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Trip Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "indicator",
+     "name",
+     "unit",
+     "value",
+     "trip_id"
+    ],
+    "title": "StressOut"
+   },
+   "TelemetryStats": {
+    "properties": {
+     "vehicle_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Vehicle Id"
+     },
+     "readings": {
+      "type": "integer",
+      "title": "Readings"
+     },
+     "duplicate_readings": {
+      "type": "integer",
+      "title": "Duplicate Readings"
+     },
+     "positions": {
+      "type": "integer",
+      "title": "Positions"
+     },
+     "batches": {
+      "type": "integer",
+      "title": "Batches"
+     },
+     "trips": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Trips"
+     },
+     "dtc_codes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Dtc Codes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "vehicle_id",
+     "readings",
+     "duplicate_readings",
+     "positions",
+     "batches",
+     "trips",
+     "dtc_codes"
+    ],
+    "title": "TelemetryStats"
+   },
+   "TileOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "unknown",
+       "ok",
+       "watch",
+       "bad"
+      ],
+      "title": "State"
+     },
+     "word": {
+      "type": "string",
+      "title": "Word"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "alert_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Alert Id"
+     },
+     "alert_severity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Alert Severity"
+     },
+     "detail": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label",
+     "state",
+     "word"
+    ],
+    "title": "TileOut"
+   },
+   "TokenPair": {
+    "properties": {
+     "access_token": {
+      "type": "string",
+      "title": "Access Token"
+     },
+     "refresh_token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Refresh Token"
+     },
+     "token_type": {
+      "type": "string",
+      "title": "Token Type",
+      "default": "bearer"
+     },
+     "expires_in": {
+      "type": "integer",
+      "title": "Expires In"
+     }
+    },
+    "type": "object",
+    "required": [
+     "access_token",
+     "refresh_token",
+     "expires_in"
+    ],
+    "title": "TokenPair"
+   },
+   "TripBrief": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "ended_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ended At"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "distance_km": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance Km"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "started_at",
+     "ended_at",
+     "status",
+     "distance_km"
+    ],
+    "title": "TripBrief"
+   },
+   "TripOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "ended_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ended At"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "end_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "End Reason"
+     },
+     "distance_km": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance Km"
+     },
+     "distance_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance Source"
+     },
+     "driving_s": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Driving S"
+     },
+     "idle_s": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Idle S"
+     },
+     "idle_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Idle Share"
+     },
+     "max_speed_kmh": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Speed Kmh"
+     },
+     "harsh_brake_n": {
+      "type": "integer",
+      "title": "Harsh Brake N"
+     },
+     "harsh_accel_n": {
+      "type": "integer",
+      "title": "Harsh Accel N"
+     },
+     "completeness": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Completeness"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "started_at",
+     "ended_at",
+     "status",
+     "end_reason",
+     "distance_km",
+     "distance_source",
+     "driving_s",
+     "idle_s",
+     "idle_share",
+     "max_speed_kmh",
+     "harsh_brake_n",
+     "harsh_accel_n",
+     "completeness"
+    ],
+    "title": "TripOut"
+   },
+   "UsageSummary": {
+    "properties": {
+     "km_per_day": {
+      "type": "number",
+      "title": "Km Per Day"
+     },
+     "method": {
+      "type": "string",
+      "title": "Method"
+     },
+     "days_of_data": {
+      "type": "number",
+      "title": "Days Of Data"
+     }
+    },
+    "type": "object",
+    "required": [
+     "km_per_day",
+     "method",
+     "days_of_data"
+    ],
+    "title": "UsageSummary"
+   },
+   "UserOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "display_name": {
+      "type": "string",
+      "title": "Display Name"
+     },
+     "timezone": {
+      "type": "string",
+      "title": "Timezone"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "email",
+     "display_name",
+     "timezone",
+     "created_at"
+    ],
+    "title": "UserOut"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "VapidKeyOut": {
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled"
+     },
+     "public_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Public Key"
+     }
+    },
+    "type": "object",
+    "required": [
+     "enabled",
+     "public_key"
+    ],
+    "title": "VapidKeyOut"
+   },
+   "VehicleCreate": {
+    "properties": {
+     "vin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vin"
+     },
+     "make": {
+      "type": "string",
+      "maxLength": 50,
+      "minLength": 1,
+      "title": "Make"
+     },
+     "model": {
+      "type": "string",
+      "maxLength": 50,
+      "minLength": 1,
+      "title": "Model"
+     },
+     "year": {
+      "type": "integer",
+      "minimum": 1996.0,
+      "title": "Year"
+     },
+     "engine": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engine"
+     },
+     "displacement_l": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMaximum": 10.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Displacement L"
+     },
+     "cylinders": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 16.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cylinders"
+     },
+     "fuel_type": {
+      "type": "string",
+      "const": "petrol",
+      "title": "Fuel Type",
+      "default": "petrol"
+     },
+     "nickname": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 50
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nickname"
+     },
+     "odometer_at_install_km": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 1500000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Odometer At Install Km"
+     },
+     "installed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Installed At"
+     },
+     "oil_type": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "mineral",
+         "semi_synthetic",
+         "full_synthetic"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Oil Type"
+     }
+    },
+    "type": "object",
+    "required": [
+     "make",
+     "model",
+     "year"
+    ],
+    "title": "VehicleCreate"
+   },
+   "VehicleRole": {
+    "type": "string",
+    "enum": [
+     "viewer",
+     "manager",
+     "owner"
+    ],
+    "title": "VehicleRole"
+   },
+   "VehicleUpdate": {
+    "properties": {
+     "vin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vin"
+     },
+     "make": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 50,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Make"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 50,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1996.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     },
+     "engine": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engine"
+     },
+     "displacement_l": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMaximum": 10.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Displacement L"
+     },
+     "cylinders": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 16.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cylinders"
+     },
+     "nickname": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 50
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nickname"
+     },
+     "odometer_at_install_km": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 1500000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Odometer At Install Km"
+     },
+     "installed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Installed At"
+     },
+     "oil_type": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "mineral",
+         "semi_synthetic",
+         "full_synthetic"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Oil Type"
+     }
+    },
+    "type": "object",
+    "title": "VehicleUpdate",
+    "description": "All optional; only the fields sent are changed."
+   },
+   "VehicleWithRole": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "vin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vin"
+     },
+     "vin_source": {
+      "$ref": "#/components/schemas/VinSource"
+     },
+     "make": {
+      "type": "string",
+      "title": "Make"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "year": {
+      "type": "integer",
+      "title": "Year"
+     },
+     "engine": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engine"
+     },
+     "displacement_l": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Displacement L"
+     },
+     "cylinders": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cylinders"
+     },
+     "fuel_type": {
+      "type": "string",
+      "title": "Fuel Type"
+     },
+     "nickname": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nickname"
+     },
+     "odometer_at_install_km": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Odometer At Install Km"
+     },
+     "installed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Installed At"
+     },
+     "oil_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Oil Type"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "my_role": {
+      "$ref": "#/components/schemas/VehicleRole"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Warnings",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "vin",
+     "vin_source",
+     "make",
+     "model",
+     "year",
+     "engine",
+     "displacement_l",
+     "cylinders",
+     "fuel_type",
+     "nickname",
+     "odometer_at_install_km",
+     "installed_at",
+     "oil_type",
+     "created_at",
+     "updated_at",
+     "my_role"
+    ],
+    "title": "VehicleWithRole"
+   },
+   "VinSource": {
+    "type": "string",
+    "enum": [
+     "manual",
+     "device"
+    ],
+    "title": "VinSource"
+   },
+   "WearSummary": {
+    "properties": {
+     "window_days": {
+      "type": "integer",
+      "title": "Window Days"
+     },
+     "km_in_window": {
+      "type": "number",
+      "title": "Km In Window"
+     },
+     "harsh_brakes_per_100km": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Harsh Brakes Per 100Km"
+     },
+     "harsh_accels_per_100km": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Harsh Accels Per 100Km"
+     },
+     "idle_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Idle Share"
+     }
+    },
+    "type": "object",
+    "required": [
+     "window_days",
+     "km_in_window",
+     "harsh_brakes_per_100km",
+     "harsh_accels_per_100km",
+     "idle_share"
+    ],
+    "title": "WearSummary"
+   },
+   "WeeklyReportOut": {
+    "properties": {
+     "week_start": {
+      "type": "string",
+      "title": "Week Start"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "report": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Report"
+     }
+    },
+    "type": "object",
+    "required": [
+     "week_start",
+     "created_at",
+     "report"
+    ],
+    "title": "WeeklyReportOut"
+   }
+  },
+  "securitySchemes": {
+   "HTTPBearer": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ }
+}

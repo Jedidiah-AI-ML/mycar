@@ -118,6 +118,32 @@ Phone / desktop browser
 - The first-load JS budget is checked in CI (`next build` output, SEED W3).
 - A Vercel preview deploy works against the live API.
 
+✅ **Done locally 2026-12-18** (Vercel preview pending: Wisdom's account):
+- **Built:**
+  - `web/`: Next.js 16.5 (App Router, Cache Components on), Tailwind 4, system fonts, no UI kit.
+  - `/api/*` rewrite to `API_ORIGIN`, plus security headers.
+  - `lib/api.ts`, typed from `openapi.json` via `openapi-typescript`:
+    - the access token stays in memory, with one shared silent refresh on 401;
+    - GETs retry with backoff through a Render cold start;
+    - writes are never retried, but wake the server with `GET /health` first after 10 quiet minutes, so a rotated refresh token is never replayed;
+    - a "Waking up the server" banner shows while the API is asleep.
+  - Pages: landing, consent-first sign-up (3 separate unticked boxes; only the required one blocks), log in, empty garage, log out.
+  - PWA: manifest, icons (gauge on teal, plus a maskable one), `public/sw.js` with push and notification click.
+- **Backend addition:** `GET /consent-texts` (no login), so the consents show before sign-up. It has a pytest and Restfox request 28.
+- **Gate:**
+  - **Vitest 12/12:**
+    - refresh on 401, the shared refresh, sign-out when the refresh is refused;
+    - GET backoff (1, 2, 4 s…), with no retry for writes;
+    - the wake-up call before a write after a quiet spell;
+    - FastAPI error messages made readable.
+  - **Playwright 4/4** (desktop + Pixel 7), against local FastAPI + Postgres and the production build:
+    - sign up → consents → empty garage → reload stays signed in → log out → `/garage` bounces to login → wrong password message → log in;
+    - the cookie is httpOnly on `/api/auth` and invisible to `document.cookie`;
+    - the manifest, icons and `sw.js` headers are served.
+  - **JS budget (W3, revised by Wisdom 2026-12-18):** every page is 177–179 KB in total (cap 200). The framework is 169 KB; our code is 8–10 KB (cap 40).
+  - **Restfox phase 7: 28/28 locally.**
+  - **CI:** `.github/workflows/web.yml` runs lint, typecheck, Vitest, build and budget.
+
 ### Step 3: Car screens
 
 | Screen | Content |
@@ -165,7 +191,7 @@ Phone / desktop browser
 ### Step 6: Slow-network pass, production deploy, walkthrough
 
 - **Performance on a slow network (SEED W3), via Lighthouse mobile with throttling on the overview, alerts and demo pages:**
-  - first-load JS ≤ 150 KB gzipped;
+  - first-load JS ≤ 200 KB gzipped, our own code ≤ 40 KB per page (W3, revised);
   - LCP ≤ 4 s on the "Slow 3G" profile;
   - no layout jumps.
 - **Offline:** with the network off, the overview shows the last-seen state, marked "as of 14:32".
@@ -204,7 +230,7 @@ Phone / desktop browser
 |---|---|---|---|
 | W1 | Status tile thresholds: coolant "high" ≥ 105 °C while driving; battery "low" < 12.2 V parked; charging "low" < 13.2 V at warm idle | `config/web/tiles.yaml` | Automotive judgement; must agree with the Phase 5 indicators and Phase 2 critical thresholds |
 | W2 | Live status: poll every 5 s while visible and driving; stop after 10 min; "online" = seen in the last 10 min | `web/` config, `tiles.yaml` | Freshness vs database wake time |
-| W3 | Performance budget: first-load JS ≤ 150 KB gz; LCP ≤ 4 s on Lighthouse "Slow 3G" | `web/` CI check | "Usable on slow 3G" made measurable |
+| W3 | Performance budget: first-load JS ≤ 200 KB gz in total and ≤ 40 KB gz of our own code per page (revised 2026-12-18 from 150 KB total: React + Next 16 alone are ~169 KB); LCP ≤ 4 s on Lighthouse "Slow 3G" | `web/scripts/js-budget.mjs`, CI | "Usable on slow 3G" made measurable |
 | W4 | Demo cars and story: healthy Corolla; Camry with a failing alternator over 8 weeks; RX350 with a pending code; 14-day back-fill | `simulator/…/demo.py` | What reads well to a visitor |
 | W5 | Fleet urgency order: worst open tier, then lowest score, then oldest last-seen | `app/api/fleet.py` | Product judgement |
 
