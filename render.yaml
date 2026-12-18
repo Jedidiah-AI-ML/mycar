@@ -1,0 +1,44 @@
+# Render Blueprint (ADR-019): one free web service; the database stays on Neon (ADR-005).
+# Render → New → Blueprint → this repo. Values marked sync: false are asked for once in the
+# dashboard; copy them from the old Railway variables. Never commit them.
+services:
+  - type: web
+    name: autocare-api
+    runtime: docker
+    plan: free
+    region: ohio            # next to Neon (us-east-2): one ocean crossing per request, not per query
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health  # no DB: /health/ready would keep Neon awake (ADR-008)
+    autoDeployTrigger: commit
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: MIGRATE_ON_START   # free plan has no pre-deploy command
+        value: "true"
+      - key: WORKER_MODE
+        value: embedded
+      - key: EMAIL_PROVIDER     # free services can't open SMTP ports 25/465/587
+        value: resend
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: APP_BASE_URL
+        sync: false

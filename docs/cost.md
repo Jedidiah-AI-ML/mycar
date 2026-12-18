@@ -1,3 +1,5 @@
+> **Update 2026-12-18 (ADR-019):** the API moved to **Render's free web service, $0/month**. Railway paused the account when its trial ended. The Railway figures below are history.
+
 # Expected monthly running cost (Phase 1)
 
 > Railway prices below are the list prices as last known (RAM about $10/GB-month, vCPU

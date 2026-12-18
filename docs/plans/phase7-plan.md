@@ -2,7 +2,7 @@
 
 **Decisions (Wisdom, 2026-12-15):** all seven open questions approved as recommended:
 - **Q1:** Next.js (App Router) + TypeScript + Tailwind; no UI kit; hand-written SVG charts.
-- **Q2:** same-origin proxy (Vercel rewrites `/api/*` to Railway); refresh token in an `httpOnly` cookie, access token in memory.
+- **Q2:** same-origin proxy (Vercel rewrites `/api/*` to the API host (Render since ADR-019)); refresh token in an `httpOnly` cookie, access token in memory.
 - **Q3:** daily time-shifted replay keeps the demo current.
 - **Q4:** "Watch a drive" replays a stored trip in the demo, in the browser.
 - **Q5:** invite links (single use, 7 days), shared however the owner likes.
@@ -49,11 +49,11 @@ Phone / desktop browser
    └─ Next.js PWA (Vercel, free Hobby plan)
         ├─ pages: static where possible, client-side data fetching (small JS)
         ├─ service worker: web push + offline "last seen" cache
-        └─ /api/*  ──rewrite (same origin)──▶  FastAPI on Railway (unchanged API)
+        └─ /api/*  ──rewrite (same origin)──▶  FastAPI on Render (unchanged API)
                                               └─ Neon Postgres (sleeps when idle)
 ```
 
-- **Same-origin API through a rewrite (Q2):** the browser only ever talks to the web app's own domain. Vercel forwards `/api/*` to Railway, so cookies are first-party and CORS isn't needed for the app at all.
+- **Same-origin API through a rewrite (Q2):** the browser only ever talks to the web app's own domain. Vercel forwards `/api/*` to the API (Render, ADR-019), so cookies are first-party and CORS isn't needed for the app at all.
 - **The access token lives in memory; the refresh token lives in an `httpOnly` cookie** that JavaScript can't read (ADR-018).
 - **Live status polls every 5 s** only while the page is visible and a trip is in progress. It stops after 10 minutes, so Neon can still sleep (ADR-008).
 
@@ -100,6 +100,7 @@ Phone / desktop browser
   - Migration `0009_invites` reuses the `vehicle_role` enum, and a CHECK forbids owner invites.
 - **Gap, for step 4:** the admin overview counts failed device *commands* per device, but rejected uploads aren't stored anywhere yet, so there's no "upload failures" count. It's flagged for when the admin screen is built.
 - **ADR-018 written** (web login).
+- **2026-12-18: Railway's trial ended and the account was paused** before the live run. Moved hosting to Render's free plan (ADR-019, `render.yaml`, `docs/deploy-render.md`); the live run happens on Render. The demo ADR is renumbered to ADR-020.
 
 ### Step 2: Web app skeleton, auth and onboarding
 
@@ -109,7 +110,7 @@ Phone / desktop browser
 | `web/lib/api.ts` | Typed client generated from the API's OpenAPI document (`openapi-typescript`, dev-only), silent token refresh, retries with backoff for flaky networks. |
 | `web/app/(auth)/` | Sign up, log in, log out; **consent-first onboarding** (the three NDPA consents, separately, PRD 10). |
 | `web/public/manifest.webmanifest`, `web/app/sw.ts` | Installable PWA: icon, name, theme; service worker for push and the last-seen cache. |
-| `web/next.config.ts` | The `/api/*` rewrite to Railway; security headers. |
+| `web/next.config.ts` | The `/api/*` rewrite to the API on Render; security headers. |
 
 **Gate:**
 - Vitest: the API client (refresh on 401, retry and backoff).
@@ -170,7 +171,7 @@ Phone / desktop browser
 - **Offline:** with the network off, the overview shows the last-seen state, marked "as of 14:32".
 - **Production:**
   - Vercel production deploy;
-  - Railway `CORS_ORIGINS` cleaned (`localhost:3005` removed);
+  - Render `CORS_ORIGINS` cleaned (`localhost:3005` removed);
   - email links (`APP_BASE_URL`) point at the web app.
 - **Walkthrough:** `docs/plans/phase7-walkthrough.md`, a checklist Wisdom goes through on a phone (sign up, add a car, claim a simulated device, drive, see an alert and the push, resolve it, share, demo logged out). **Signed off by Wisdom.**
 
@@ -181,7 +182,7 @@ Phone / desktop browser
 | Item | Estimate |
 |---|---|
 | Vercel Hobby (web) | **free** (non-commercial use; fine for an MVP and portfolio. Moving to Pro would be $20/month, only if AutoCare becomes commercial) |
-| Railway + Neon | unchanged. Live polling runs only while someone watches a driving car; the demo job wakes the DB once a day (a few CU-minutes) |
+| Render (free, ADR-019) + Neon | $0. Live polling runs only while someone watches a driving car; the demo job wakes the DB once a day (a few CU-minutes) |
 | New dependencies (Next.js, React, Tailwind; dev-only: Playwright, Vitest, openapi-typescript) | no bill |
 | Domain (Q7, optional) | ~$10–15 a **year**, only if you choose it |
 
@@ -190,7 +191,7 @@ Phone / desktop browser
 ## Open questions for Wisdom
 
 1. **Web stack:** Next.js (App Router) + TypeScript + Tailwind, no UI component kit, hand-written SVG charts *(recommended: smallest bundle for slow 3G, nothing to pay for)*, or add a kit such as shadcn/ui (more polish, more JS)?
-2. **Login in the browser:** a same-origin proxy (Vercel rewrites `/api/*` to Railway) with the refresh token in an `httpOnly` cookie *(recommended: safest, works on iPhone Safari)*, or tokens in `localStorage` (simpler, but any injected script can steal them)?
+2. **Login in the browser:** a same-origin proxy (Vercel rewrites `/api/*` to the API host (Render since ADR-019)) with the refresh token in an `httpOnly` cookie *(recommended: safest, works on iPhone Safari)*, or tokens in `localStorage` (simpler, but any injected script can steal them)?
 3. **Demo freshness:** a daily replay job that moves the pre-generated weeks to "today" *(recommended: always current, one short DB wake a day)*, or a frozen snapshot whose dates go stale?
 4. **"Watch a drive" in the demo:** replay a stored trip in the browser so visitors see live status moving *(recommended: it's what impresses in a portfolio, and it costs no server)*, or skip it?
 5. **Sharing with someone who has no account:** invite links the owner sends however they like, e.g. WhatsApp *(recommended: no email needed, so it works before a Resend domain)*, or existing accounts only for now?
@@ -210,4 +211,4 @@ Phone / desktop browser
 ## New ADRs in this phase
 
 - **ADR-018: Web login through a same-origin proxy with an httpOnly refresh cookie.** Why not `localStorage`, why not cross-site cookies, and how the API keeps its JSON mode.
-- **ADR-019: Demo mode by daily time-shifted replay into a read-only account.** Why replay through the real gateway (it exercises the real pipeline), why daily rather than always-on, and how read-only is enforced centrally.
+- **ADR-020: Demo mode by daily time-shifted replay into a read-only account.** Why replay through the real gateway (it exercises the real pipeline), why daily rather than always-on, and how read-only is enforced centrally.

@@ -18,5 +18,7 @@ COPY --from=builder --chown=app:app /app /app
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 USER app
 EXPOSE 8000
-# Railway injects PORT; default 8000 locally. The worker service overrides this command.
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]
+# The host injects PORT; default 8000 locally. MIGRATE_ON_START=true runs migrations first
+# (Render's free plan has no pre-deploy step, ADR-019); if they fail, the app doesn't start
+# and the previous deploy keeps serving. The standalone worker overrides this command.
+CMD ["sh", "-c", "if [ \"$MIGRATE_ON_START\" = true ]; then alembic upgrade head || exit 1; fi; exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]
