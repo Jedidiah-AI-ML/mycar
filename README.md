@@ -96,8 +96,8 @@ Device endpoints and a 1 car-day smoke test against a deployment need an admin a
 
 ```powershell
 $env:AUTOCARE_ADMIN_EMAIL = "you@example.com"; $env:AUTOCARE_ADMIN_PASSWORD = "..."
-cd backend; uv run python restfox/phase2_requests.py run https://mycar-api-production.up.railway.app
-cd ..\simulator; uv run python ../scripts/phase2_smoke.py https://mycar-api-production.up.railway.app --cleanup
+cd backend; uv run python restfox/phase2_requests.py run https://autocare-api-ip7s.onrender.com
+cd ..\simulator; uv run python ../scripts/phase2_smoke.py https://autocare-api-ip7s.onrender.com --cleanup
 ```
 
 Restfox: import `backend/restfox/autocare_phase2.postman_collection.json`.
@@ -105,7 +105,7 @@ Restfox: import `backend/restfox/autocare_phase2.postman_collection.json`.
 Phase 3 (maintenance) request list, no admin needed:
 
 ```powershell
-cd backend; uv run python restfox/phase3_requests.py run https://mycar-api-production.up.railway.app
+cd backend; uv run python restfox/phase3_requests.py run https://autocare-api-ip7s.onrender.com
 ```
 
 ## Layout
@@ -132,4 +132,4 @@ ml/data_cards/  dataset documentation (data itself lives in DATASETS_DIR, never 
 
 ## Deploying
 
-See [docs/deploy-railway.md](docs/deploy-railway.md). Expected cost: [docs/cost.md](docs/cost.md).
+Hosting: Render free web service + Neon (ADR-019), see [docs/deploy-render.md](docs/deploy-render.md). Earlier Railway setup: [docs/deploy-railway.md](docs/deploy-railway.md). Expected cost: [docs/cost.md](docs/cost.md).

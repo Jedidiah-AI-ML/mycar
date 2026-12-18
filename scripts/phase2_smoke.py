@@ -2,7 +2,7 @@
 
     cd simulator
     $env:AUTOCARE_ADMIN_EMAIL = "you@example.com"; $env:AUTOCARE_ADMIN_PASSWORD = "..."
-    uv run python ../scripts/phase2_smoke.py https://mycar-api-production.up.railway.app
+    uv run python ../scripts/phase2_smoke.py https://autocare-api-ip7s.onrender.com
 
 Production has no simulation clock, so this plays the most realistic case: the car drove
 for the past day **without coverage**, every batch waited in the device's flash, and now
@@ -123,7 +123,7 @@ def codes_checks(api, vid, owner, admin, tl) -> list:
 
 def main() -> int:  # noqa: PLR0915 - a linear script reads best top to bottom
     ap = argparse.ArgumentParser()
-    ap.add_argument("base", help="e.g. https://mycar-api-production.up.railway.app")
+    ap.add_argument("base", help="e.g. https://autocare-api-ip7s.onrender.com")
     ap.add_argument("--seed", type=int, default=11)
     ap.add_argument("--cleanup", action="store_true", help="delete the car and account after")
     ap.add_argument("--faults", action="store_true", help="Phase 4: add faults, check /codes")

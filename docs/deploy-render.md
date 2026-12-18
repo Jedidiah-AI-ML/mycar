@@ -28,11 +28,11 @@ if a name below doesn't match, look for the nearest equivalent.
 ## 2. Checks
 
 ```powershell
-curl https://autocare-api.onrender.com/health/ready
+curl https://autocare-api-ip7s.onrender.com/health/ready
 ```
 
 `{"status":"ok","checks":{"db":"ok","migrations":"head"}}` means the DB is reachable and
-migrated. Use the exact address Render shows on the service page if it differs.
+migrated. (Render added the `-ip7s` suffix because the plain name was taken.)
 
 ## Good to know
 

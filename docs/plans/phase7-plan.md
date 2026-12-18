@@ -85,7 +85,7 @@ Phone / desktop browser
 - pytest: cookie refresh and rotation; the role matrix for scan, fleet and live; the demo guard (every write route returns 403 for a demo user, checked by walking the route table); scan flow with the simulator's command reply; invite expiry and single use.
 - Restfox `phase7_requests.py` passes locally and live.
 
-✅ **Done locally 2026-12-15** (live run after deploy):
+✅ **Done 2026-12-18.** Locally 2026-12-15; **live on Render 27/27** (`https://autocare-api-ip7s.onrender.com`, DB at migration head):
 - **New tests (20):**
   - `test_auth_cookie.py` (5): the cookie is httpOnly, Secure, Lax, on `/api/auth`, 30 days; it rotates; reuse ends every session; it's ignored without the web header; JSON mode is unchanged.
   - `test_demo.py` (3): the session works logged out and is rate-limited; **every write route in the OpenAPI document returns 403 for the demo account** (walked automatically, so a new route can't slip past).
