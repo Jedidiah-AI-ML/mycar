@@ -12,6 +12,9 @@ const REMOTE = process.env.E2E_BASE_URL;
 export default defineConfig({
   testDir: "tests/e2e",
   retries: 0,
+  // Live: one at a time. Render's free plan has 0.1 CPU and each password hash takes ~2.5 s.
+  workers: REMOTE ? 1 : undefined,
+  expect: { timeout: REMOTE ? 30_000 : 5_000 },
   timeout: REMOTE ? 180_000 : 60_000, // a sleeping Render API takes ~1 min to wake
   use: { baseURL: REMOTE ?? `http://localhost:${WEB_PORT}`, trace: "retain-on-failure" },
   projects: [

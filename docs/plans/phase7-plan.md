@@ -118,7 +118,7 @@ Phone / desktop browser
 - The first-load JS budget is checked in CI (`next build` output, SEED W3).
 - A Vercel preview deploy works against the live API.
 
-✅ **Done locally 2026-12-18** (Vercel preview pending: Wisdom's account):
+✅ **Done 2026-12-20.** Locally 2026-12-18; **live on Vercel** (`https://mycar-sigma.vercel.app`, proxying to Render): Playwright 4/4 (desktop + phone), including sign-up → garage → log out → log in, with the test account deleted afterwards.
 - **Built:**
   - `web/`: Next.js 16.5 (App Router, Cache Components on), Tailwind 4, system fonts, no UI kit.
   - `/api/*` rewrite to `API_ORIGIN`, plus security headers.
@@ -143,6 +143,10 @@ Phone / desktop browser
   - **JS budget (W3, revised by Wisdom 2026-12-18):** every page is 177–179 KB in total (cap 200). The framework is 169 KB; our code is 8–10 KB (cap 40).
   - **Restfox phase 7: 28/28 locally.**
   - **CI:** `.github/workflows/web.yml` runs lint, typecheck, Vitest, build and budget.
+- **Found on the live run:**
+  - **Render's free tier had an outage** on 2026-12-18 (free services not spinning up) and returned 502 for several hours. It wasn't our bug, but it's the risk of a free host.
+  - **Sign-up and log in take about 2.5 s each on Render's 0.1 CPU** (password hashing), so live E2E runs one test at a time with 30 s waits. Step 6 measures this for real users.
+  - **On this machine, `localhost` resolves to IPv6 and Docker's IPv6 forwarding hangs,** so local configs use `127.0.0.1`.
 
 ### Step 3: Car screens
 
