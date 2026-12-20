@@ -28,6 +28,31 @@ export function keyBytes(b64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
+/**
+ * The browser registers with its push service (Chrome: Google's FCM) before our API is
+ * involved. That can fail for a moment, so try twice, then say plainly what went wrong.
+ */
+async function subscribeOnce(reg: ServiceWorkerRegistration, key: Uint8Array<ArrayBuffer>) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    } catch (e) {
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 1500));
+        continue;
+      }
+      const err = e as DOMException;
+      throw new Error(
+        err.name === "AbortError" || /push service/i.test(err.message)
+          ? "This browser couldn't reach its push service (for Chrome, that's Google's). It needs Google Play " +
+              "services and a connection that doesn't block it: try without a VPN or ad-blocking DNS, or in Chrome " +
+              `itself rather than another browser. (${err.name}: ${err.message})`
+          : `The browser refused to subscribe. (${err.name}: ${err.message})`,
+      );
+    }
+  }
+}
+
 export async function enablePush(): Promise<PushState> {
   if (!supported()) return "unsupported";
   if ((await Notification.requestPermission()) !== "granted") return "denied";
@@ -35,9 +60,7 @@ export async function enablePush(): Promise<PushState> {
   if (!enabled || !public_key) throw new Error("Push notifications aren't set up on the server yet.");
   const reg = await registration();
   await navigator.serviceWorker.ready;
-  const sub =
-    (await reg.pushManager.getSubscription()) ??
-    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(public_key) }));
+  const sub = (await reg.pushManager.getSubscription()) ?? (await subscribeOnce(reg, keyBytes(public_key)));
   const j = sub.toJSON();
   await api("/me/push-subscriptions", { method: "POST", body: { endpoint: j.endpoint, keys: j.keys } });
   return "on";
