@@ -55,7 +55,11 @@ export const TIER: Record<string, { label: string; tone: Tone }> = {
   stop_safely: { label: "Stop safely", tone: "bad" },
   service_soon: { label: "Service soon", tone: "bad" },
   watch: { label: "Keep an eye on it", tone: "watch" },
+  info: { label: "Worth knowing", tone: "unknown" },
 };
+
+/** The tier words the API writes into stored reports (services/alerts/score.py TIER_WORDS). */
+export const WORD_TONE: Record<string, Tone> = { "Stop safely": "bad", "Service soon": "bad", Watch: "watch", Info: "unknown" };
 
 /** API units to what people expect to read. */
 export const unit = (u: string | null | undefined) => ({ degC: "°C", kmh: "km/h", pct: "%" })[u ?? ""] ?? u ?? "";

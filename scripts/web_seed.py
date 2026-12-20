@@ -3,6 +3,7 @@
     docker compose up -d db
     cd backend
     uv run python ../scripts/web_seed.py          # ~15 min, once; re-run to start fresh
+    uv run python ../scripts/web_seed.py --weekly # only add past weekly reports
 
 Local only: rebuilds a throwaway `autocare_web` database, runs its own API on port 8017
 while seeding, and drives real simulated data through the real gateway and pipeline.
@@ -43,6 +44,10 @@ DAYS = 35
 DAY_MS = 86_400_000
 OUT = REPO / "web" / "tests" / "e2e" / ".seed.json"
 
+# Like the test suite: no real (paid) LLM calls, no email or push from seeding. start_api
+# copies os.environ, and these override the values in .env.
+NO_SECRETS = {"LLM_API_KEY": "", "RESEND_API_KEY": "", "SMTP_PASSWORD": "", "VAPID_PRIVATE_KEY": ""}
+
 
 def psql(sql: str) -> str:  # g.psql's default db is bound at import, so always pass ours
     return g.psql(sql, db=g.GATE_DB)
@@ -74,10 +79,19 @@ def register(email: str, consents=("service_processing", "location")) -> str:
 
 
 def main() -> int:
+    if sys.argv[1:] == ["--weekly"]:  # add reports to an existing seed, without re-simulating
+        __import__("os").environ.update(NO_SECRETS)
+        proc = g.start_api(Path(__import__("tempfile").mkdtemp(prefix="web_seed_")) / "api.log")
+        try:
+            weekly_reports(datetime.now(UTC))
+        finally:
+            g.stop_api(proc)
+        return 0
     started = time.time()
     tmp = Path(__import__("tempfile").mkdtemp(prefix="web_seed_"))
     print("1/4 fresh autocare_web database + local API ...", flush=True)
     g.reset_database()
+    __import__("os").environ.update(NO_SECRETS)
     proc = g.start_api(tmp / "api.log")
     try:
         seed = run()
@@ -86,6 +100,30 @@ def main() -> int:
     OUT.write_text(json.dumps(seed, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {OUT} in {(time.time() - started) / 60:.1f} min", flush=True)
     return 0
+
+
+def weekly_reports(now: datetime, weeks: int = 4) -> None:
+    """The real `weekly.reports` job for the last few Mondays (it normally runs on real Mondays,
+    after the simulated data would have arrived). Run by the seed API's own worker."""
+    print(f"    weekly reports for the last {weeks} Mondays ...", flush=True)
+    monday = (now - timedelta(days=now.weekday())).replace(hour=6, minute=0, second=0)
+    for i in range(weeks):
+        at = (monday - timedelta(days=7 * i)).isoformat()
+        payload = json.dumps({"for": at})
+        sql = f"INSERT INTO jobs (name, payload) VALUES ('weekly.reports', '{payload}')"  # noqa: S608
+        psql(sql)  # our own timestamp, nothing from outside
+    for _ in range(150):
+        if (
+            scalar(
+                "SELECT count(*) FROM jobs WHERE name = 'weekly.reports' "
+                "AND status IN ('queued','running','failed') AND run_at < now()"
+            )
+            == 0
+        ):
+            break
+        time.sleep(2)
+    n = scalar("SELECT count(*) FROM insights WHERE kind = 'weekly_report'")
+    print(f"    {n} stored", flush=True)
 
 
 def run() -> dict:
@@ -134,6 +172,7 @@ def run() -> dict:
         if busy == 0:
             break
         time.sleep(2)
+    weekly_reports(now)
     alerts = psql("SELECT v.nickname || ': ' || a.subject || ' (' || a.severity || ')' "
                     "FROM alerts a JOIN vehicles v ON v.id = a.vehicle_id "
                     "WHERE a.state <> 'resolved' ORDER BY a.id")  # fmt: skip

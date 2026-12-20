@@ -112,7 +112,7 @@ async def email_text(session, alert: Alert, v: Vehicle) -> tuple[str, str]:
     lines = [f"{tier}: {label(alert.rule, alert.subject)}", ""]
     if ex is not None:
         lines += [ex.explanation.summary, "", f"What to do now: {ex.explanation.what_to_do_now}"]
-    lines += ["", f"Details: {get_settings().app_base_url}/vehicles/{v.id}/alerts/{alert.id}",
+    lines += ["", f"Details: {get_settings().app_base_url}/cars/{v.id}/alerts/{alert.id}",
               "", "You get this because you have access to this car in AutoCare. You can turn "
               "emails off in your notification settings."]  # fmt: skip
     return subject, "\n".join(lines)

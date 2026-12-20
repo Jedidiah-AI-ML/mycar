@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { nextFromUrl, useNextQuery } from "@/lib/next";
 import { api, ApiError, login, type Schemas } from "@/lib/api";
 import { Button, Card, ErrorNote, Field } from "@/components/ui";
 import { RedirectIf } from "@/components/RedirectIf";
@@ -16,6 +17,7 @@ type Purpose = Schemas["ConsentPurpose"];
  */
 export default function SignupPage() {
   const router = useRouter();
+  const nextQuery = useNextQuery();
   const [texts, setTexts] = useState<Texts | null>(null);
   const [agreed, setAgreed] = useState<Set<Purpose>>(new Set());
   const [step, setStep] = useState<"consent" | "details">("consent");
@@ -51,7 +53,7 @@ export default function SignupPage() {
         body: { email, password, display_name: String(f.get("name")), consents: [...agreed] },
       });
       await login(email, password);
-      router.replace("/garage");
+      router.replace(nextFromUrl());
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 409
@@ -64,7 +66,7 @@ export default function SignupPage() {
 
   return (
     <Card className="mx-auto max-w-lg">
-      <RedirectIf signedIn to="/garage" />
+      <RedirectIf signedIn to={nextFromUrl} />
       <p className="text-sm text-slate-500">Step {step === "consent" ? 1 : 2} of 2</p>
       {step === "consent" ? (
         <>
@@ -129,7 +131,7 @@ export default function SignupPage() {
       )}
       <p className="mt-4 text-sm text-slate-600">
         Already have an account?{" "}
-        <Link href="/login" className="font-medium text-teal-800 underline">
+        <Link href={"/login" + nextQuery} className="font-medium text-teal-800 underline">
           Log in
         </Link>
       </p>

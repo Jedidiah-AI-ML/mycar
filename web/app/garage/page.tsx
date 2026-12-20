@@ -30,7 +30,10 @@ function CarCard({ c }: { c: FleetCar }) {
             </p>
           </div>
           <div className="text-right">
-            <p className="text-2xl font-bold" aria-label={`Health score ${c.score}`}>
+            <p
+              className="text-2xl font-bold"
+              aria-label={`Health score ${c.score}`}
+            >
               {c.score}
             </p>
             <Badge t={bandTone(c.band)}>{c.band}</Badge>
@@ -48,13 +51,16 @@ function CarCard({ c }: { c: FleetCar }) {
           <span>
             {c.device ? (
               <>
-                Device {c.device.online ? "online" : "offline"} · seen {ago(c.device.last_seen_at)}
+                Device {c.device.online ? "online" : "offline"} · seen{" "}
+                {ago(c.device.last_seen_at)}
               </>
             ) : (
               "No device yet"
             )}
           </span>
-          {c.latest_trip && <span>· last trip {km(c.latest_trip.distance_km)}</span>}
+          {c.latest_trip && (
+            <span>· last trip {km(c.latest_trip.distance_km)}</span>
+          )}
         </div>
       </Card>
     </Link>
@@ -69,20 +75,32 @@ function Garage() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{me.data ? `${me.data.display_name}'s garage` : "Your garage"}</h1>
-        <button
-          onClick={() => logout().finally(() => router.replace("/login"))}
-          className="text-sm font-medium text-slate-600 underline hover:text-slate-900"
-        >
-          Log out
-        </button>
+        <h1 className="text-2xl font-semibold">
+          {me.data ? `${me.data.display_name}'s garage` : "Your garage"}
+        </h1>
+        <div className="flex items-center gap-4">
+          <Link
+            href="/settings"
+            className="text-sm font-medium text-slate-600 underline hover:text-slate-900"
+          >
+            Settings
+          </Link>
+          <button
+            onClick={() => logout().finally(() => router.replace("/login"))}
+            className="text-sm font-medium text-slate-600 underline hover:text-slate-900"
+          >
+            Log out
+          </button>
+        </div>
       </div>
       <ErrorNote>{fleet.error?.detail}</ErrorNote>
       {!cars && !fleet.error && <p className="text-slate-500">Loading…</p>}
       {cars?.length === 0 && (
         <Card className="text-center">
           <h2 className="text-lg font-semibold">No cars yet</h2>
-          <p className="mt-1 text-slate-600">Add your car, then claim the device plugged into it.</p>
+          <p className="mt-1 text-slate-600">
+            Add your car, then claim the device plugged into it.
+          </p>
           <Link href="/cars/new">
             <Button className="mt-4">Add a car</Button>
           </Link>
@@ -90,7 +108,9 @@ function Garage() {
       )}
       {cars && cars.length > 0 && (
         <>
-          {cars.length > 1 && <p className="text-sm text-slate-600">Most urgent first.</p>}
+          {cars.length > 1 && (
+            <p className="text-sm text-slate-600">Most urgent first.</p>
+          )}
           <ul className="space-y-3">
             {cars.map((c) => (
               <li key={c.vehicle_id}>
@@ -98,7 +118,10 @@ function Garage() {
               </li>
             ))}
           </ul>
-          <Link href="/cars/new" className="inline-block text-sm font-medium text-teal-800 underline">
+          <Link
+            href="/cars/new"
+            className="inline-block text-sm font-medium text-teal-800 underline"
+          >
             + Add another car
           </Link>
         </>

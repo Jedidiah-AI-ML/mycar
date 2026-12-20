@@ -41,9 +41,9 @@ test("sign up with consents, empty garage, log out, log back in", async ({ page,
   await expect(page.getByRole("heading", { name: "No cars yet" })).toBeVisible();
 
   await page.getByRole("button", { name: "Log out" }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login\?next=%2Fgarage$/); // and back to the garage after logging in
   await page.goto("/garage");
-  await expect(page).toHaveURL(/\/login$/); // signed out for real: the cookie is gone
+  await expect(page).toHaveURL(/\/login\?next=%2Fgarage$/); // and back to the garage after logging in // signed out for real: the cookie is gone
 
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("wrong-password-1");

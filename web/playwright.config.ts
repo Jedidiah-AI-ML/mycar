@@ -26,7 +26,14 @@ export default defineConfig({
     {
       command: `uv run uvicorn app.main:app --port ${API_PORT}`,
       cwd: "../backend",
-      env: { DATABASE_URL: "postgresql+asyncpg://autocare:autocare@127.0.0.1:5433/autocare_web" },
+      env: {
+        DATABASE_URL: "postgresql+asyncpg://autocare:autocare@127.0.0.1:5433/autocare_web",
+        // Never a paid LLM call, email or push from browser tests (these override .env).
+        LLM_API_KEY: "",
+        RESEND_API_KEY: "",
+        SMTP_PASSWORD: "",
+        VAPID_PRIVATE_KEY: "",
+      },
       url: `http://localhost:${API_PORT}/health/ready`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

@@ -124,7 +124,9 @@ export default function Overview() {
             <ul className="mt-3 space-y-1 text-sm">
               {score.data.deductions.map((d) => (
                 <li key={d.alert_id} className="flex justify-between gap-3">
-                  <span>{d.reason}</span>
+                  <Link href={`/cars/${id}/alerts/${d.alert_id}`} className="underline decoration-slate-300 hover:decoration-slate-700">
+                    {d.reason}
+                  </Link>
                   <span className="font-medium text-red-700">−{d.points}</span>
                 </li>
               ))}

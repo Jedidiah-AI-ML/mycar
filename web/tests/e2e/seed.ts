@@ -1,5 +1,6 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { Page } from "@playwright/test";
 
 /** Written by scripts/web_seed.py (local test accounts on the throwaway autocare_web DB). */
@@ -45,8 +46,28 @@ export async function token(email: string, password: string): Promise<string> {
 }
 
 /** One device batch stamped "now", like the firmware sends while driving (ADR-006). */
+/**
+ * SQL on the local seeded DB (through the project's own compose service). Only for putting
+ * back what a test changed that the API can't undo, e.g. re-opening an alert it resolved.
+ */
+export function sql(q: string): string {
+  return execFileSync("docker", ["compose", "exec", "-T", "db", "psql", "-U", "autocare", "-d", "autocare_web", "-tAc", q], {
+    cwd: resolve(__dirname, "../../.."),
+    encoding: "utf8",
+  }).trim();
+}
+
+type Ack = { ok: boolean; cmds: { id: number; type: string }[] };
+
 /** `boot` + `trip` + `seq` is the batch key: keep boot and trip fixed within one test. */
-export async function postLive(deviceToken: string, boot: number, trip: number, seq: number, v: { speed: number; rpm: number }) {
+export async function postLive(
+  deviceToken: string,
+  boot: number,
+  trip: number,
+  seq: number,
+  v: { speed: number; rpm: number },
+  ev: { t: number; type: string; [k: string]: unknown }[] = [],
+): Promise<Ack> {
   const deviceId = deviceToken.split(".")[0];
   const now = Date.now();
   const body = {
@@ -64,7 +85,7 @@ export async function postLive(deviceToken: string, boot: number, trip: number, 
       coolant: [[0, 91], [1000, 91]],
       batt_v: [[0, 14.1], [1000, 14.1]],
     },
-    ev: seq === 0 ? [{ t: 0, type: "trip_start" }] : [],
+    ev: [...(seq === 0 ? [{ t: 0, type: "trip_start" }] : []), ...ev],
   };
-  return apiCall("POST", "/ingest/freematics_one_plus/batches", body, deviceToken);
+  return apiCall<Ack>("POST", "/ingest/freematics_one_plus/batches", body, deviceToken);
 }

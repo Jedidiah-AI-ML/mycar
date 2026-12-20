@@ -216,6 +216,44 @@ Phone / desktop browser
 - Playwright: resolve with feedback; the viewer and manager role differences are visible in the UI; a scan on a simulated car completes.
 - **A real push to the installed PWA** on Wisdom's phone (Android Chrome), replacing `tools/push-test/`, which is then deleted.
 
+**Step 4 record (built 2026-12-20, local):**
+
+- **Screens:**
+  - **Alerts:** a feed grouped by tier, with recently resolved below.
+  - **Alert detail:**
+    - explanation, history, and "Mark as seen";
+    - managers and owners close an alert with repair feedback: repaired or not, a mechanic or not, the repair choices, and notes.
+  - **Reports:**
+    - Quick Health Scan (manager+): queued → "runs on the next drive" → the report;
+    - weekly reports with score change, km, alerts, services due and the tip.
+  - **Sharing:**
+    - managers see who has access;
+    - the owner changes roles, removes people, and makes or cancels invite links (shown once, with copy and share);
+    - anyone else can leave.
+  - **Invite page `/invite/{token}`:** a public preview, then sign up or log in and come back to accept.
+  - **Settings:**
+    - push on or off for this browser, with the PRD 5 limitation in plain words;
+    - preferences (tier, quiet hours, email, weekly email) and "send me a test";
+    - consents (the required one can't be withdrawn);
+    - data export; account deletion (type DELETE to confirm).
+  - **Admin `/admin`:** read-only, admins only.
+- **Return after login:** a safe `?next=` (same-site paths only) takes people back after logging in or signing up. That's how invite links work, and how a push notification's `/alerts/{id}` link works: the push carries no car ID, so the web app finds the car after login.
+- **Fixed in the backend:** alert emails linked to `/vehicles/…`, which doesn't exist in the web app. They now link to `/cars/{car}/alerts/{id}`. A test covers both links.
+- **Seed:**
+  - `web_seed.py` now adds 4 weeks of weekly reports, through the real job. `--weekly` adds them to an existing seed.
+  - **Found: the seed's API inherited the real keys from `.env`.** The first seed made 16 real LLM calls ($0.005) and tried 6 emails to `example.com` addresses, all refused by Resend, so none were delivered.
+  - The seed, the Playwright API server and the `api-seeded` launch config now force the LLM, Resend, SMTP and VAPID keys empty, like the pytest suite. "Send me a test" in the browser test proves it: it reports both channels "not set up".
+- **Gate (local):**
+  - **Playwright: 28 passed, twice in a row; 6 skipped by design.** Tests that change shared seeded data run on desktop only. Covered:
+    - resolve with feedback (checked in the DB);
+    - push link → login → the alert;
+    - viewer vs manager in the UI, where the manager joins through a real invite link and the used link is then refused;
+    - a scan completing through simulated device uploads (the command rides on the upload's reply; the next upload returns `cmd_result`);
+    - settings;
+    - the admin page, with non-admins refused.
+  - **JS budget:** pass; our own code is 12.5 KB per page at most.
+  - **Real push on Wisdom's phone: pending.** It needs this deployed, then the PWA installed on Android Chrome. After that, `tools/push-test/` is deleted.
+
 ### Step 5: Demo mode
 
 | File | Purpose |

@@ -40,7 +40,7 @@
       "runtimeArgs": [
         "-NoProfile",
         "-Command",
-        "Set-Location C:\\Users\\Godswisdom\\mycar\\backend; $env:DATABASE_URL='postgresql+asyncpg://autocare:autocare@127.0.0.1:5433/autocare_web'; uv run uvicorn app.main:app --port 8014"
+        "Set-Location C:\\Users\\Godswisdom\\mycar\\backend; $env:DATABASE_URL='postgresql+asyncpg://autocare:autocare@127.0.0.1:5433/autocare_web'; $env:LLM_API_KEY=''; $env:RESEND_API_KEY=''; $env:SMTP_PASSWORD=''; $env:VAPID_PRIVATE_KEY=''; uv run uvicorn app.main:app --port 8014"
       ],
       "port": 8014,
       "autoPort": false

@@ -7,9 +7,12 @@ import { ErrorNote } from "./ui";
 
 const TABS = [
   ["", "Overview"],
+  ["/alerts", "Alerts"],
   ["/maintenance", "Maintenance"],
   ["/codes", "Fault codes"],
   ["/health", "Health"],
+  ["/reports", "Reports"],
+  ["/sharing", "Sharing"],
   ["/device", "Device"],
 ] as const;
 
@@ -33,7 +36,7 @@ export function CarHeader() {
       <nav className="-mx-4 mt-3 flex gap-1 overflow-x-auto border-b border-slate-200 px-4" aria-label="Car sections">
         {TABS.map(([sub, label]) => {
           const href = base + sub;
-          const on = path === href;
+          const on = sub === "" ? path === href : path.startsWith(href);
           return (
             <Link
               key={sub}

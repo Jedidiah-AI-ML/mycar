@@ -202,6 +202,8 @@ async def test_push_has_no_personal_data_and_email_no_vin(session, fakes):
     _, subject, body = fakes.emails[0]
     assert "Mama's Corolla" in subject and VIN not in subject + body
     assert "Stop the car as soon as it is safe" in body  # the fixed Stop-safely wording
+    assert payload["url"] == f"/alerts/{a.id}"  # the web app finds the car after login
+    assert f"/cars/{v.id}/alerts/{a.id}" in body  # the web app's alert page
 
 
 def test_quiet_hours_across_midnight():
