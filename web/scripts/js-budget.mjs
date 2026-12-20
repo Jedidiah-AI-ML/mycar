@@ -13,7 +13,7 @@ const OWN_KB = 40; // SEED - validate (W3): our code on top of the framework
 
 const manifest = JSON.parse(readFileSync(".next/build-manifest.json", "utf8"));
 const framework = new Set([...manifest.polyfillFiles, ...manifest.rootMainFiles].map((f) => "/_next/" + f));
-const PAGES = ["/", "/login", "/signup", "/garage"];
+const PAGES = ["/", "/login", "/signup", "/garage", "/cars/new", "/cars/00000000-0000-0000-0000-000000000000", "/cars/00000000-0000-0000-0000-000000000000/maintenance"];
 
 let base = process.argv[2];
 let server;

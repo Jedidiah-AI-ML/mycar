@@ -44,3 +44,6 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /blob-report/
+
+# Browser-test seed output (scripts/web_seed.py): local test accounts and a device token
+/tests/e2e/.seed.json

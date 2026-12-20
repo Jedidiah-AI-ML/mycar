@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Runs against the local stack: FastAPI on the local Docker Postgres (never Neon) and the
+// Runs against the local stack: FastAPI on the seeded `autocare_web` database (never Neon;
+// build it once with scripts/web_seed.py) and the
 // production build of the web app proxying /api to it. Start the DB first:
 //   docker compose up -d db
 const API_PORT = 8014;
@@ -25,7 +26,7 @@ export default defineConfig({
     {
       command: `uv run uvicorn app.main:app --port ${API_PORT}`,
       cwd: "../backend",
-      env: { DATABASE_URL: "postgresql+asyncpg://autocare:autocare@127.0.0.1:5433/autocare" },
+      env: { DATABASE_URL: "postgresql+asyncpg://autocare:autocare@127.0.0.1:5433/autocare_web" },
       url: `http://localhost:${API_PORT}/health/ready`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

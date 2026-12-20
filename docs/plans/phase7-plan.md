@@ -162,6 +162,44 @@ Phone / desktop browser
 
 **Gate:** Playwright against the local stack seeded by the simulator (one car with a developing fault, one healthy). Every screen renders real data; live status updates during a simulated trip; the claim flow works end to end.
 
+**Step 3 record (done 2026-12-20, local; not yet deployed):**
+
+- **Seed:** `scripts/web_seed.py` rebuilds a throwaway `autocare_web` database (local Docker, never Neon) and drives its own API.
+  - Accounts: owner, viewer (shared on the Camry) and admin.
+  - Cars, simulated for 35 days each:
+    - a healthy Corolla;
+    - a Camry with a failing alternator (from day 20) and a stuck-open thermostat (from day 28).
+  - The pipeline raised alternator, cooling and warm-up alerts on the Camry, plus P0128 stored, pending and permanent. The run takes about 11 minutes.
+  - Local test credentials go to the git-ignored `web/tests/e2e/.seed.json`.
+- **Screens:**
+  - **Garage:** reads `GET /fleet`, most urgent first.
+  - **Add a car:** in 3 steps (car → last service per item → device).
+  - **Device:** claim with a QR scan through `BarcodeDetector` where available, otherwise typed; then the device card.
+  - **Overview:**
+    - live panel polling at the API's `poll_after_s` while driving, every 60 s while parked, only while the tab is visible, and stopping after 10 min (W2);
+    - tiles, score deductions, latest trip, capability notices.
+  - **Maintenance:** mark done, history, odometer correction.
+  - **Fault codes:** with explanations.
+  - **Health:** sparklines against the car's own ±2σ band, with a plain label.
+  - **Viewers** see no write buttons.
+- **Gate:**
+  - **Vitest 16/16:** the QR label parser, capability notices and formatting.
+  - **Playwright 18 passed, 2 skipped by design**, against the seeded DB:
+    - garage order;
+    - overview tiles and score;
+    - health band and labels;
+    - P0128 with its explanation;
+    - mark a service done;
+    - live speed updating from 52 to 67 km/h after two device batches stamped "now";
+    - add a car → last service → wrong claim code refused → claim → device card;
+    - the viewer is read-only and can't open the owner's other car.
+
+    The live and claim tests run on desktop only, because they write to shared seeded devices.
+  - **JS budget:** car pages are about 181 KB in total; our own code is 12.4 KB at most (cap 40).
+- **Found:**
+  - **A wrong claim code returns 403,** deliberately the same as an unknown device, so IDs can't be probed. The UI maps it to a plain message.
+  - **Next 16 drops a page from its instant-navigation check if the layout hides it until sign-in is known.** Only the car header is gated now; the pages' data calls wait for sign-in themselves.
+
 ### Step 4: Alerts, notifications, sharing, account
 
 | Screen | Content |
