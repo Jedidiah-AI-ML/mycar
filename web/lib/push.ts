@@ -29,7 +29,7 @@ export function keyBytes(b64: string): Uint8Array<ArrayBuffer> {
 }
 
 /**
- * The browser registers with its push service (Chrome: Google's FCM) before our API is
+ * The browser registers with its push service (Chrome: Google's FCM; iPhone: Apple's) before our API is
  * involved. That can fail for a moment, so try twice, then say plainly what went wrong.
  */
 async function subscribeOnce(reg: ServiceWorkerRegistration, key: Uint8Array<ArrayBuffer>) {
@@ -42,12 +42,18 @@ async function subscribeOnce(reg: ServiceWorkerRegistration, key: Uint8Array<Arr
         continue;
       }
       const err = e as DOMException;
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
+      const service = err.name === "AbortError" || /push service|internal service/i.test(err.message);
       throw new Error(
-        err.name === "AbortError" || /push service/i.test(err.message)
-          ? "This browser couldn't reach its push service (for Chrome, that's Google's). It needs Google Play " +
+        !service
+          ? `The browser refused to subscribe. (${err.name}: ${err.message})`
+          : ios
+            ? "This iPhone couldn't register with Apple's push service. Try: turn off Low Power Mode, switch " +
+              "between Wi-Fi and mobile data, make sure you're signed in to your Apple Account, then remove " +
+              `AutoCare from the Home Screen and add it again. (${err.name}: ${err.message})`
+            : "This browser couldn't reach its push service (for Chrome, that's Google's). It needs Google Play " +
               "services and a connection that doesn't block it: try without a VPN or ad-blocking DNS, or in Chrome " +
-              `itself rather than another browser. (${err.name}: ${err.message})`
-          : `The browser refused to subscribe. (${err.name}: ${err.message})`,
+              `itself rather than another browser. (${err.name}: ${err.message})`,
       );
     }
   }
